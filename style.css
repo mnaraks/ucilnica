@@ -146,10 +146,27 @@ body:has(#player:not([hidden])){padding-bottom:calc(var(--plh, 140px) + 16px)}
 .ubar{font-size:14px;color:var(--hero-mute);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ubar a{color:var(--hero-mute)}
 .linkbtn{background:none;border:0;color:var(--hero-mute);text-decoration:underline;padding:0 4px;min-height:32px;font-weight:600;font-size:14px}
+/* prijava: levo predstavitev, desno obrazec (na telefonu drug pod drugim) */
+.vstop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh;min-height:100dvh}
+.vstop-l{position:relative;overflow:hidden;background:var(--hero);color:var(--ink);padding:32px 36px;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+.vstop-l::after{content:"";position:absolute;right:-90px;bottom:-140px;width:420px;height:420px;border-radius:50%;border:64px solid var(--hero-mute);opacity:.07;pointer-events:none}
+.logo{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px}
+.logo-i{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--yel);color:#1c1a08}
+.vstop-txt h1{font-size:clamp(34px,4.4vw,52px);line-height:1.15;margin:0 0 18px;letter-spacing:-.01em}
+.vstop-txt h1 span{color:var(--kpi)}
+.vstop-txt p{color:var(--hero-mute);margin:0;max-width:30ch}
+.vstop-noga{color:var(--hero-mute);font-size:14px;position:relative;z-index:1}
+.vstop-d{background:var(--bg);display:grid;place-items:center;padding:32px 24px}
+.vstop-d .login{width:100%;max-width:400px;margin:0}
+.vstop-d h2{margin:0 0 8px;font-size:28px}
+.vstop-op{color:var(--mute);font-size:15px;margin:10px 0 0}
+@media(max-width:760px){.vstop{grid-template-columns:minmax(0,1fr)}.vstop-l{padding:24px 22px 28px;gap:24px}.vstop-l::after{width:260px;height:260px;border-width:44px;right:-80px;bottom:-120px}.vstop-noga{display:none}.vstop-d{place-items:start center;padding:28px 22px 40px}}
 .login{display:grid;gap:8px;max-width:360px;margin-top:20px}
+.login label{font-weight:600;font-size:16px}
 .login input{font:inherit;font-size:18px;padding:10px 12px;min-height:48px;border-radius:10px;border:1px solid var(--ctl-bd);background:var(--field);color:var(--ink)}
-.login .err{color:#ffb4a8;min-height:1.4em;font-size:15px}
-.login button{justify-content:center;margin-top:4px}
+.login input:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+.login .err{color:var(--red);min-height:1.4em;font-size:15px}
+.login button{justify-content:center;margin-top:4px;min-height:52px;font-size:17px}
 .pick{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--hero-mute)}
 .pick select{font:inherit;padding:8px;min-height:44px;border-radius:8px;background:var(--field);color:var(--ink);border:1px solid var(--ctl-bd)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-top:20px}
@@ -157,10 +174,13 @@ body:has(#player:not([hidden])){padding-bottom:calc(var(--plh, 140px) + 16px)}
 .kpis b{display:block;font-size:26px;color:var(--kpi);line-height:1.2}
 .kpis span{font-size:14px;color:var(--mute);line-height:1.4;display:block}
 .days{display:grid;gap:6px}
-.day{display:grid;grid-template-columns:7em minmax(0,1fr) 9em;gap:10px;align-items:center;font-size:14px}
+.day{display:grid;grid-template-columns:7em minmax(0,1fr) 12em;gap:10px;align-items:center;font-size:14px}
 .db{background:var(--surface);border-radius:6px;height:14px;overflow:hidden}
 .db span{display:block;height:100%;background:var(--blue)}
 .dv{color:var(--mute)}
+.dv small{display:block;color:var(--ink);font-size:13px;line-height:1.4}
+.osvezi{position:fixed;left:50%;top:0;z-index:30;transform:translate(-50%,-100%);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:0 0 12px 12px;padding:6px 16px;font-size:14px;font-weight:600;transition:transform .15s;pointer-events:none}
+body:has(.kpis){overscroll-behavior-y:contain}
 @media(max-width:520px){.day{grid-template-columns:6em minmax(0,1fr)}.dv{grid-column:2}}
 table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -267,3 +287,5 @@ body:has(#trak:not([hidden])){padding-bottom:240px}
 .slov-l div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .slov-l dt{font-weight:700;color:var(--blue)}.slov-l dd{margin:0}.slov-l .say{grid-row:1 / span 2;grid-column:2;align-self:center}
 #konec[hidden]{display:none}
+@media(hover:hover) and (pointer:fine){.osv .pull{display:none}}
+.osv{font-size:14px;margin:4px 0 0}

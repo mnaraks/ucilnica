@@ -302,14 +302,23 @@ document.addEventListener('click', async e => {
 });
 function prijava(napaka) {
   document.title = 'Prijava – Učilnica';
-  app.innerHTML = `<div class="hub" style="min-height:100vh"><div class="wrap">
-   <h1>Učilnica</h1><p>Prijavi se s svojim e-naslovom in geslom.</p>
-   <form id="login" class="login" autocomplete="on">
-    <label for="lg-ime">E-pošta ali uporabniško ime</label><input id="lg-ime" name="username" autocomplete="username" autocapitalize="none" required>
-    <label for="lg-geslo">Geslo</label><input id="lg-geslo" name="password" type="password" autocomplete="current-password" required>
-    <div class="err" id="lg-err" role="alert">${napaka || ''}</div>
-    <button type="submit" id="lg-btn">Prijava</button>
-   </form></div></div>`;
+  app.innerHTML = `<div class="vstop">
+   <section class="vstop-l" aria-label="Učilnica">
+    <div class="logo"><span class="logo-i" aria-hidden="true"><svg viewBox="0 0 32 32" width="22" height="22"><path d="M5 7c4-1.5 7.5-1 11 1.5V26c-3.5-2.5-7-3-11-1.5z" fill="currentColor"/><path d="M27 7c-4-1.5-7.5-1-11 1.5V26c3.5-2.5 7-3 11-1.5z" fill="currentColor" opacity=".6"/></svg></span>Učilnica</div>
+    <div class="vstop-txt"><h1>Poslušaj, preberi,<br><span>zapomni si.</span></h1>
+     <p>Vsi predmeti na enem mestu.<br>Branje na glas, vaje in kartice.</p></div>
+    <small class="vstop-noga">Učilnica</small>
+   </section>
+   <section class="vstop-d">
+    <form id="login" class="login" autocomplete="on">
+     <h2>Prijava</h2>
+     <label for="lg-ime">E-pošta</label><input id="lg-ime" name="username" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+     <label for="lg-geslo">Geslo</label><input id="lg-geslo" name="password" type="password" autocomplete="current-password" required>
+     <div class="err" id="lg-err" role="alert">${napaka || ''}</div>
+     <button type="submit" id="lg-btn">Prijava</button>
+     <p class="vstop-op">Račun ti nastavi starš. Če si pozabila geslo, vprašaj atija ali mami.</p>
+    </form>
+   </section></div>`;
   $('#login').addEventListener('submit', async e => {
     e.preventDefault(); const b = $('#lg-btn'); b.disabled = true; b.textContent = 'Prijavljam …';
     try { await R.login($('#lg-ime').value, $('#lg-geslo').value); location.hash = ''; route(); }

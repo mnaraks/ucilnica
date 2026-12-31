@@ -2,16 +2,44 @@
 window.Starsi = async (app, P, esc) => {
   const R = window.R;
   document.title = 'Pregled napredka – Učilnica';
-  const head = `<div class="ubar"><a href="#zgodovina">Odpri predmete</a> · <button class="linkbtn" id="odjava" type="button">Odjava</button></div>`;
-  app.innerHTML = `<div class="hub"><div class="wrap wide">${head}<h1>Pregled napredka</h1><p>Nalagam podatke …</p></div></div>`;
-  let otroci, ev;
+  let osvezeno = new Date();
+  const head = () => `<div class="ubar"><a href="#zgodovina">Odpri predmete</a> · <button class="linkbtn" id="st-osvezi" type="button">Osveži</button> · <button class="linkbtn" id="odjava" type="button">Odjava</button></div>`;
+  app.innerHTML = `<div class="hub"><div class="wrap wide">${head()}<h1>Pregled napredka</h1><p>Nalagam podatke …</p></div></div>`;
+  let otroci, ev, izbran;
   try {
     otroci = await R.otroci();
     if (!otroci.length) { app.querySelector('p').textContent = 'Ni povezanih otrok. V Supabase zaženi datoteko supabase/uporabniki.sql.'; return; }
-    const izbran = otroci.find(o => o.id === window.STARSI_OTROK) || otroci[0];
+    izbran = otroci.find(o => o.id === window.STARSI_OTROK) || otroci[0];
     ev = await R.dogodki(izbran.id);
     render(izbran);
   } catch (e) { app.querySelector('p').textContent = 'Podatkov ni bilo mogoče naložiti: ' + (e.message || e); }
+
+  // Osveži podatke (gumb ali poteg navzdol na vrhu strani)
+  async function osvezi() {
+    if (!izbran) return;
+    try { ev = await R.dogodki(izbran.id); osvezeno = new Date(); const y = scrollY; render(izbran); scrollTo(0, y); }
+    catch (e) { const p = app.querySelector('.osv'); if (p) p.textContent = 'Osvežitev ni uspela. Preveri povezavo.'; }
+  }
+  window.STARSI_OSVEZI = osvezi;
+  if (!window.STARSI_POTEG) {
+    window.STARSI_POTEG = true;
+    const ind = document.createElement('div'); ind.className = 'osvezi'; ind.setAttribute('aria-hidden', 'true'); document.body.appendChild(ind);
+    let y0 = null, dy = 0, dela = false;
+    const aktiven = () => !!document.querySelector('.kpis') && window.STARSI_OSVEZI;
+    const pokazi = (t, px) => { ind.textContent = t; ind.style.transform = `translate(-50%, ${px}px)`; };
+    const skrij = () => { ind.style.transform = 'translate(-50%, -100%)'; };
+    addEventListener('touchstart', e => { y0 = aktiven() && !dela && scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+    addEventListener('touchmove', e => {
+      if (y0 == null) return; dy = e.touches[0].clientY - y0;
+      if (dy <= 0 || scrollY > 0) { skrij(); return; }
+      pokazi(dy > 80 ? '↻ Spusti za osvežitev' : '↓ Povleci za osvežitev', Math.min(dy / 2, 50) - 10);
+    }, { passive: true });
+    addEventListener('touchend', async () => {
+      if (y0 == null) return; y0 = null;
+      if (dy > 80 && aktiven()) { dela = true; pokazi('Osvežujem …', 30); await window.STARSI_OSVEZI(); pokazi('Osveženo ✓', 30); setTimeout(skrij, 900); dela = false; }
+      else skrij();
+    });
+  }
 
   function render(otrok) {
     ev = (ev || []).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -31,8 +59,8 @@ window.Starsi = async (app, P, esc) => {
 
     // zadnjih 14 dni
     const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); return day(d); }); // danes najprej
-    const perDay = Object.fromEntries(days.map(d => [d, { s: 0, v: 0 }]));
-    ev.forEach(e => { const k = day(e.created_at); if (!perDay[k]) return; if (e.vrsta === 'poslusanje') perDay[k].s += e.sekunde || 0; if (e.vrsta === 'vaje' || e.vrsta === 'preizkus') perDay[k].v++; });
+    const perDay = Object.fromEntries(days.map(d => [d, { s: 0, v: 0, p: new Set() }]));
+    ev.forEach(e => { const k = day(e.created_at); if (!perDay[k]) return; perDay[k].p.add(pName(e.predmet)); if (e.vrsta === 'poslusanje') perDay[k].s += e.sekunde || 0; if (e.vrsta === 'vaje' || e.vrsta === 'preizkus') perDay[k].v++; });
     const maxS = Math.max(60, ...days.map(d => perDay[d].s));
 
     // po poglavjih
@@ -52,7 +80,7 @@ window.Starsi = async (app, P, esc) => {
 
     const sel = otroci.length > 1 ? `<label class="pick">Otrok <select id="st-otrok">${otroci.map(o => `<option value="${esc(o.id)}"${o.id === otrok.id ? ' selected' : ''}>${esc(o.ime)}</option>`).join('')}</select></label>` : '';
     app.innerHTML = `
-    <div class="hub"><div class="wrap wide">${head}<h1>Pregled napredka: ${esc(otrok.ime)}</h1>${sel}
+    <div class="hub"><div class="wrap wide">${head()}<h1>Pregled napredka: ${esc(otrok.ime)}</h1><p class="osv">Podatki ob ${esc(osvezeno.toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' }))}<span class="pull"> · za osvežitev povleci stran navzdol</span></p>${sel}
      <div class="kpis">
       <div><b>${min(lis7)} min</b><span>poslušanja v zadnjih 7 dneh</span></div>
       <div><b>${ex7.length}</b><span>rešenih vaj in preizkusov (7 dni)</span></div>
@@ -62,7 +90,7 @@ window.Starsi = async (app, P, esc) => {
      </div></div></div>
     <div class="wrap wide">
      <h2>Zadnjih 14 dni</h2>
-     <div class="days">${days.map(d => `<div class="day"><span class="dl">${esc(fmtD(d + 'T12:00'))}</span><div class="db"><span style="width:${perDay[d].s / maxS * 100}%"></span></div><span class="dv">${min(perDay[d].s)} min · ${perDay[d].v} vaj</span></div>`).join('')}</div>
+     <div class="days">${days.map(d => `<div class="day"><span class="dl">${esc(fmtD(d + 'T12:00'))}</span><div class="db"><span style="width:${perDay[d].s / maxS * 100}%"></span></div><span class="dv">${min(perDay[d].s)} min · ${perDay[d].v} vaj<small>${perDay[d].p.size ? esc([...perDay[d].p].join(', ')) : '—'}</small></span></div>`).join('')}</div>
      ${subj.map(S => `<h2>${esc(pName(S.pid))}</h2>
       <table class="stack"><thead><tr><th>Poglavje</th><th>Odprto</th><th>Poslušano</th><th>Vaje (najboljše)</th><th>Zadnjič</th></tr></thead><tbody>
       ${S.rows.map(r => `<tr><td>${esc(r.t)}</td><td>${r.odprto}×</td><td>${min(r.s)} min</td><td>${r.best ? `${r.best.pravilni}/${r.best.vseh} (${r.n}× rešeno)` : '—'}</td><td>${r.zadnjic ? esc(fmtDT(r.zadnjic)) : '—'}</td></tr>`).join('')}
@@ -75,6 +103,7 @@ window.Starsi = async (app, P, esc) => {
      <footer>Podatki se zapišejo, ko je otrok prijavljen in ima povezavo.</footer>
     </div>`;
     const s = document.getElementById('st-otrok');
-    if (s) s.addEventListener('change', async () => { window.STARSI_OTROK = s.value; ev = await R.dogodki(s.value); render(otroci.find(o => o.id === s.value)); });
+    if (s) s.addEventListener('change', async () => { window.STARSI_OTROK = s.value; izbran = otroci.find(o => o.id === s.value); ev = await R.dogodki(s.value); osvezeno = new Date(); render(izbran); });
+    const ob = document.getElementById('st-osvezi'); if (ob) ob.addEventListener('click', osvezi);
   }
 };
