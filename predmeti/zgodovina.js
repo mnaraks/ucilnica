@@ -122,7 +122,7 @@ re:[['Kje hranijo materialne vire?','V muzejih.'],['Kdo raziskuje materialne vir
 {id:'prazgodovina',t:'Prazgodovina',s:'Kamene in kovinske dobe, prazgodovina pri nas',body:`
 <h2>Pojav in razvoj človeka</h2>
 <p>Prazgodovino delimo na <span class="k">kamene</span> in <span class="k">kovinske dobe</span>.</p>
-${U.bars([['Starejša kamena','2,4 mio – 10.000 let pr. n. št.','#7c8a5a'],['Srednja kamena','10.000 – 8000 pr. n. št.','#6f9b4e',80],['Mlajša kamena','9./8. – 6. tis. pr. n. št.','#5bb04a',66],['Bakrena','6. – 4. tis. pr. n. št.','#c0603a',55],['Bronasta','4. – 2. tis. pr. n. št.','#a8761a',46],['Železna','od 2. tis. pr. n. št.','#5d6378',38]])}
+${U.bars([['Starejša kamena','2,4 mio – 10.000 let pr. n. št.','#5f6b42'],['Srednja kamena','10.000 – 8000 pr. n. št.','#4d7334',80],['Mlajša kamena','9./8. – 6. tis. pr. n. št.','#3f7d33',66],['Bakrena','6. – 4. tis. pr. n. št.','#a24a28',55],['Bronasta','4. – 2. tis. pr. n. št.','#85590f',46],['Železna','od 2. tis. pr. n. št.','#5d6378',38]])}
 <h2>Življenje v prazgodovini</h2>
 <ul><li><span class="k">Nomadi</span>: ljudje se stalno selijo.</li>
 <li>Bivališča: jame, drevesne krošnje, šotori, skalni previsi.</li>
@@ -194,7 +194,7 @@ ${U.tiles([['Spartiati','plemiči, potomci Dorcev'],['Perioiki','svobodni prebiv
 <li><span class="k">Črepinjska sodba</span>: ime politika napraskajo na črepinjo in glasujejo za njegov izgon.</li></ul>
 <h2>Grško-perzijske vojne</h2>
 <p>Perzijci zavladajo Joniji. Grki se uprejo, Atenci jim pošljejo ladje. Perzijski kralj <b>Darej I.</b> upor zaduši in se hoče Atenam maščevati.</p>
-${U.bars([['490 pr. n. št.','Maraton – Grki zmagajo','#3d7bd0'],['480 pr. n. št.','Termopile – Perzijci zmagajo in požgejo Atene','#c0603a'],['480 pr. n. št.','Salamina – Grki potopijo perzijsko ladjevje','#3d7bd0']])}
+${U.bars([['490 pr. n. št.','Maraton – Grki zmagajo','#2f63ad'],['480 pr. n. št.','Termopile – Perzijci zmagajo in požgejo Atene','#a24a28'],['480 pr. n. št.','Salamina – Grki potopijo perzijsko ladjevje','#2f63ad']])}
 <p>Grki zmagajo, ker se borijo za <b>svobodo</b>, so bolje oboroženi, imajo dobre poveljnike in poznajo svoj teren.</p>
 <h2>Vsakdanje življenje</h2>
 <ul><li>Ženske so večinoma doma.</li>
@@ -236,7 +236,7 @@ re:[['Komu so bile posvečene olimpijske igre?','Zevsu.'],['Kdo je »oče zgodov
 <h2>Nastanek Rima</h2>
 <p>Po izročilu je bil Rim ustanovljen <span class="k">21. 4. 753 pr. n. št.</span></p>
 <h2>Oblike vladanja v Rimu</h2>
-${U.bars([['Kraljevina','753 – 509 pr. n. št.','#7a3b8f',32,0],['Republika','509 – 27 pr. n. št.','#c0603a',40,20],['Cesarstvo','27 pr. n. št. – 476 n. št.','#d6475e',40,60]])}
+${U.bars([['Kraljevina','753 – 509 pr. n. št.','#7a3b8f',32,0],['Republika','509 – 27 pr. n. št.','#a24a28',40,20],['Cesarstvo','27 pr. n. št. – 476 n. št.','#b3354a',40,60]])}
 <h2>Legenda o Romulu in Remu</h2>
 <ul><li>Brata dvojčka so zavrgli že kot dojenčka.</li>
 <li>Našla ju je <span class="k">volkulja</span> in ju dojila.</li>

@@ -87,7 +87,7 @@ function initGlobe(root) {
 
 /* računanje z merilom */
 const MERILO = `<div class="tl"><label for="me-m">Merilo</label>
-<select id="me-m" style="font:inherit;font-size:16px;padding:8px;border-radius:8px;min-height:44px;background:#0f1620;color:#eef2f7;border:1px solid #3a4a5e">
+<select id="me-m" style="font:inherit;font-size:16px;padding:8px;border-radius:8px;min-height:44px;background:var(--field);color:var(--ink);border:1px solid var(--ctl-bd)">
 <option value="25000">1 : 25.000</option><option value="50000">1 : 50.000</option><option value="1000000" selected>1 : 1.000.000</option><option value="16000000">1 : 16.000.000</option></select>
 <label for="me-cm">Razdalja na zemljevidu</label><input type="range" id="me-cm" min="1" max="20" step="1" value="5">
 <div class="now" id="me-txt"></div></div>`;
@@ -213,7 +213,7 @@ ${U.tiles([['Geografska orientacija','S stranmi neba (S, J, V, Z).',s('0 0 160 1
 <p><span class="k">Azimut</span> je kot med smerjo proti severu in smerjo proti objektu.</p>
 ${U.steps(['1. Stojiš na stojišču.','2. Pogledaš proti severu.','3. Meriš v smeri urinega kazalca do objekta.','4. Azimut zapišeš v stopinjah (°).'])}
 ${KOMPAS}
-<div class="short" style="background:#4a4214"><h3>Namig</h3><p>Sever = 0°, vzhod = 90°, jug = 180°, zahod = 270°.</p></div>`,
+<div class="short namig"><h3>Namig</h3><p>Sever = 0°, vzhod = 90°, jug = 180°, zahod = 270°.</p></div>`,
 init: root => { const r = root.querySelector('#az'), sv = root.querySelector('#az-svg'), t = root.querySelector('#az-txt'); const d = () => { const a = +r.value; sv.innerHTML = drawAz(a); t.textContent = `Azimut: ${a}° (${smer(a)})`; }; r.addEventListener('input', d); d(); },
 sh:['Orientacija: geografska (strani neba) ali topografska (objekti).','Azimut = kot od severa do objekta, v smeri urinega kazalca.','S = 0°, V = 90°, J = 180°, Z = 270°.'],
 re:[['Kaj je orientacija?','Določanje, kje je točka ali v kateri smeri je nekaj v pokrajini.'],['Kaj je azimut?','Kot med smerjo proti severu in smerjo proti objektu.'],['V katero smer merimo azimut?','V smeri urinega kazalca.']]},
@@ -232,7 +232,7 @@ ${GLOBUS_W}
 <li>Najmanj = 0°. Največ = 180°.</li></ul>
 <h2>Okrajšave</h2>
 ${U.tiles([['s.g.š.','severna geografska širina: zgoraj'],['j.g.š.','južna geografska širina: spodaj'],['v.g.d.','vzhodna geografska dolžina: desno'],['z.g.d.','zahodna geografska dolžina: levo']])}
-<div class="short" style="background:#4a4214"><h3>Namig</h3><p>ŠIRINA gre gor in dol (sever – jug). DOLŽINA gre levo in desno (zahod – vzhod).</p></div>
+<div class="short namig"><h3>Namig</h3><p>ŠIRINA gre gor in dol (sever – jug). DOLŽINA gre levo in desno (zahod – vzhod).</p></div>
 <h2>Tako prebereš točko</h2>
 <ol><li>Poglej modro črto (širina). Če je 30° nad ekvatorjem, je to <span class="k">30° s.g.š.</span></li>
 <li>Poglej rdečo črto (dolžina). Če je 60° desno od začetnega poldnevnika, je to <span class="k">60° v.g.d.</span></li></ol>`,
@@ -259,7 +259,7 @@ ${MERILO}
 <ol><li>Pri merilu prečrtaj <span class="k">pet ničel</span>. Dobiš, koliko km je 1 cm.</li>
 <li>Iz cm v km: <span class="k">množi</span>.</li>
 <li>Iz km v cm: <span class="k">deli</span>.</li></ol>
-<div class="short" style="background:#4a4214"><h3>Namig</h3><p>1 : 16.000.000 → prečrtaš pet ničel → 1 cm = 160 km.</p></div>
+<div class="short namig"><h3>Namig</h3><p>1 : 16.000.000 → prečrtaš pet ničel → 1 cm = 160 km.</p></div>
 <h2>Kako izdelamo zemljevid?</h2>
 ${U.steps(['Sateliti zbirajo podatke','Podatke obdelajo','Nastane zemljevid'])}`,
 init: root => { const m = root.querySelector('#me-m'), c = root.querySelector('#me-cm'), t = root.querySelector('#me-txt'); const d = () => { const k = +m.value / 100000; t.textContent = `${c.value} cm × ${km(k)} = ${km(k * c.value)} v naravi`; }; m.addEventListener('change', d); c.addEventListener('input', d); d(); },

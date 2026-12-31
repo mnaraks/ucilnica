@@ -9,7 +9,7 @@ const U = window.U = {};
 /* ---------- pomočniki, ki jih uporabljajo datoteke predmetov ---------- */
 U.predmet = p => { P[p.id] = p; };
 U.bars = rows => `<div class="bars">${rows.map(r => `<div class="bar"><b>${r[0]}</b><div><span style="width:${r[3] || 100}%;margin-left:${r[4] || 0}%;background:${r[2]}">${r[1]}</span></div></div>`).join('')}</div>`;
-U.pyr = (items, color = '#c8743e') => `<div class="pyr">${items.map((p, i) => `<div style="width:${Math.min(100, 30 + i * (70 / Math.max(1, items.length - 1)))}%;background:${color}">${p}</div>`).join('')}</div>`;
+U.pyr = (items, color = '#a3562a') => `<div class="pyr">${items.map((p, i) => `<div style="width:${Math.min(100, 30 + i * (70 / Math.max(1, items.length - 1)))}%;background:${color}">${p}</div>`).join('')}</div>`;
 U.steps = items => `<div class="steps">${items.map(s => `<span>${s}</span>`).join('<i>→</i>')}</div>`;
 U.tiles = items => `<div class="tiles">${items.map(t => t[2] ? `<div class="tile">${t[2]}${t[0]}<span>${t[1] || ''}</span></div>` : `<div class="tile box">${t[0]}<span>${t[1] || ''}</span></div>`).join('')}</div>`;
 U.prejPotem = (a, b) => `<div class="tiles" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center"><div class="tile">${a[1]}${a[0]}</div><b style="color:var(--red);font-size:22px">→</b><div class="tile">${b[1]}${b[0]}</div></div>`;
