@@ -160,6 +160,11 @@ function initPlayer() {
   // vsako spremembo nastavitev shrani tudi v račun
   $('#player').addEventListener('change', () => { if (R.shrani) R.shrani(zberiNastavitve()); });
   fillVoices(); setTimeout(fillVoices, 500);
+  // na telefonu so nastavitve skrite za gumbom, da predvajalnik ne zakrije pol zaslona
+  const pl = $('#player'), nb = $('#pl-nast');
+  nb.addEventListener('click', () => { const o = pl.classList.toggle('odprto'); nb.setAttribute('aria-expanded', String(o)); });
+  // spodnji odmik strani = dejanska višina predvajalnika (nič ne ostane skrito pod njim)
+  if (window.ResizeObserver) new ResizeObserver(() => document.body.style.setProperty('--plh', pl.offsetHeight + 'px')).observe(pl);
 }
 document.addEventListener('click', e => { const b = e.target.closest('.say'); if (!b || b.classList.contains('mic')) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b); }, true);
 
