@@ -48,6 +48,7 @@ window.Starsi = async (app, P, esc) => {
     const fmtDT = d => new Date(d).toLocaleString('sl-SI', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
     const min = s => Math.round(s / 60);
     const pName = id => P[id] ? P[id].naslov : id;
+    const cist = s => String(s == null ? '' : s).replace(/[⟦⟧]/g, ''); // oznake tujega jezika
     const cName = (pid, cid) => { const c = P[pid] && P[pid].poglavja.find(c => c.id === cid); return c ? c.t : (cid || ''); };
     const now = Date.now(), D7 = now - 7 * 864e5;
     const last7 = ev.filter(e => new Date(e.created_at) >= D7);
@@ -114,7 +115,7 @@ window.Starsi = async (app, P, esc) => {
       </tbody></table>
       <p class="muted">Preizkusi: ${S.tests.length ? S.tests.slice(0, 8).map(t => `${t.pravilni}/${t.vseh} (${esc(fmtDT(t.created_at))})`).join(' · ') : 'še ni'}</p>`).join('')}
      <h2>Zadnje napake</h2>
-     ${mist.length ? `<div class="mist">${mist.map(m => `<div><small>${esc(pName(m.e.predmet))}${m.e.poglavje ? ' · ' + esc(cName(m.e.predmet, m.e.poglavje)) : ' · preizkus'} · ${esc(fmtDT(m.e.created_at))}</small><b>${esc(m.v)}</b><span>Izbrala: <i class="no">${esc(m.izbrala || '')}</i> · Pravilno: <i class="ok">${esc(m.pravilno || '')}</i></span></div>`).join('')}</div>` : '<p class="muted">Še ni napak.</p>'}
+     ${mist.length ? `<div class="mist">${mist.map(m => `<div><small>${esc(pName(m.e.predmet))}${m.e.poglavje ? ' · ' + esc(cName(m.e.predmet, m.e.poglavje)) : ' · preizkus'} · ${esc(fmtDT(m.e.created_at))}</small><b>${esc(cist(m.v))}</b><span>Izbrala: <i class="no">${esc(cist(m.izbrala))}</i> · Pravilno: <i class="ok">${esc(cist(m.pravilno))}</i></span></div>`).join('')}</div>` : '<p class="muted">Še ni napak.</p>'}
      <h2>Zadnje dejavnosti</h2>
      <ul class="act">${ev.slice(0, 25).map(e => `<li><small>${esc(fmtDT(e.created_at))}</small> ${esc(pName(e.predmet))}${e.poglavje ? ' · ' + esc(cName(e.predmet, e.poglavje)) : ''}: ${esc(words(e))}</li>`).join('') || '<li>Še ni dejavnosti.</li>'}</ul>
      <footer>Podatki se zapišejo, ko je otrok prijavljen in ima povezavo.</footer>

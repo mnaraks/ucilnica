@@ -41,3 +41,15 @@ Učilnica je statična spletna stran. Vsebina mora biti **lahko berljiva in prim
 - Brez okrajšav, ki se slabo berejo na glas, kjer se jim da izogniti (raje »pred našim štetjem« v besedilu; »pr. n. št.« je dovoljeno pri letnicah).
 - Vsebina mora biti točna. Nikoli si ne izmišljuj dejstev, ki jih ni v zapiskih, razen očitnih dopolnitev, ki jih označiš v opombi.
 - Nikoli ne objavi imen, ocen ali osebnih podatkov iz zvezka (npr. podpisov, risbic, imen sošolcev).
+
+## Tuji jezik (npr. nemščina)
+
+Predmet dobi `jezik: 'de'`. Zgled: `predmeti/nemscina.js` (učbenik Panorama A1.1, Cornelsen).
+
+- **Vrstni red v poglavju je vedno: razlaga s poslušanjem → nove besede → povej po nemško → vaje** (kot v učbeniku: najprej osnove, potem vaje).
+- Nemško besedilo v `body` označi z `<span lang="de">…</span>` (v datoteki je pomočnik `de()`), v nizih (`sh`, `re`, `vprasanja`) pa z `⟦…⟧`. Takšno besedilo prebere nemški glas (Katja), ostalo slovenski.
+- `besede`: `[[nemško s členom, slovensko, množina?, emoji?], ...]`. Člen `der/die/das` določi barvo spola (modra, rdeča, zelena). Iz besed nastanejo kartice in vaje (poslušaj in izberi, kako se reče po nemško, der/die/das).
+- `stavki`: `[[nemški stavek, slovenski pomen], ...]` za vajo »Sestavi stavek«.
+- `re` so naloge »Povej po nemško«: `[navodilo, nemški odgovor, [dovoljene različice, npr. '7']]`. Odgovor se preveri s prepoznavanjem govora v nemščini.
+- `vprasanja` naj bodo kratka; v enem krogu vaj se jih izbere 5, ostalo so vaje iz besed.
+- Ne prepisuj besedil iz učbenika (avtorske pravice): uporabi iste teme in besede, primere napiši sam.

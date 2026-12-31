@@ -35,4 +35,5 @@ Slovarček (`slovar` v predmetu → klik na ključno besedo), miselni vzorec (sa
 - V repozitorij ne zapisuj e-naslovov ali imen uporabnikov.
 - Varnost: CSP v `index.html` (ob novem zunanjem viru ga dopolni), SRI za knjižnico Supabase (ob novi različici izračunaj nov hash), brez `innerHTML` s podatki iz baze brez `esc()`.
 - Branje na glas: okrajšave, ki jih glas ne zna prebrati, dodaj v `IZG` v `app.js`.
+- Tuji jezik: predmet z `jezik: 'de'`, nemško besedilo z `lang="de"` ali `⟦…⟧`, besede s spolom v `besede`, stavki v `stavki` (podrobno v `.claude/skills/nov-predmet/SKILL.md`).
 - Barve: v `style.css` samo prek spremenljivk barvne sheme (`:root`, `[data-svetlo]`, `[data-tema=…]`), nikoli zapečene barve za besedilo ali podlage. Po spremembi zaženi `node orodja/kontrast.js style.css` (vsi pari ≥ 4,5 : 1). Barvni trakovi z belim besedilom naj imajo kontrast ≥ 4,5.

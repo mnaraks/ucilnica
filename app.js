@@ -26,7 +26,13 @@ const synth = window.speechSynthesis;
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const plain = s => String(s).replace(/<[^>]+>/g, '');
-const SAY = t => `<button class="say" data-say="${esc(plain(t))}" aria-label="Preberi na glas" title="Preberi na glas">${SPK}</button>`;
+/* Tuji jezik: v besedilu ga označi <span lang="de">…</span>, v nizih (vaje, kartice, Na kratko) pa ⟦…⟧.
+   Takšno besedilo prebere nemški glas, ostalo slovenski. */
+const D = t => '⟦' + t + '⟧';
+const deMark = s => String(s).replace(/<(\w+)[^>]*\blang="de"[^>]*>([\s\S]*?)<\/\1>/g, (m, tag, inner) => D(plain(inner)));
+const deHtml = s => String(s).replace(/⟦([^⟧]*)⟧/g, '<span lang="de">$1</span>');
+const brezOznak = s => String(s == null ? '' : s).replace(/[⟦⟧]/g, '');
+const SAY = t => `<button class="say" data-say="${esc(plain(deMark(t)))}" aria-label="Preberi na glas" title="Preberi na glas">${SPK}</button>`;
 /* predvajalnik: Predvajaj / Pavza / Ustavi, izbira glasu (privzeto Petra) in hitrosti.
    Besedilo razdelimo na stavke; pavza si zapomni stavek in nadaljuje od tam. */
 const VKEY = 'ucilnica-glas', RKEY = 'ucilnica-hitrost';
@@ -45,6 +51,12 @@ function voiceList() { if (!synth) return []; const all = synth.getVoices(), sl 
 function defVoice(l) { return l.find(v => /petra/i.test(v.name) && isNat(v)) || l.find(v => /petra/i.test(v.name)) || l.find(isNat) || l[0]; }
 function curVoice() { const l = voiceList(), n = getLS(VKEY); return l.find(v => v.name === n) || defVoice(l); }
 const curRate = () => +(getLS(RKEY) || 1);
+/* Nemški glas: prednost imajo naravni Microsoftovi glasovi (Katja, Amala, Seraphina), nato kateri koli de-DE. */
+function deVoice() {
+  if (!synth) return null;
+  const l = synth.getVoices().filter(v => /^de/i.test(v.lang)), dd = v => /de-DE/i.test(v.lang);
+  return l.find(v => /katja|amala|seraphina/i.test(v.name) && isNat(v)) || l.find(v => isNat(v) && dd(v)) || l.find(isNat) || l.find(v => /katja/i.test(v.name)) || l.find(dd) || l[0] || null;
+}
 /* Izgovorjava okrajšav in znakov, da glas bere naravno (pomembno pri disleksiji). */
 const IZG = [
   [/pr\.\s?n\.\s?št\./g, 'pred našim štetjem'], [/pr\.\s?Kr\./g, 'pred Kristusom'], [/po\s?Kr\./g, 'po Kristusu'], [/n\.\s?št\./g, 'našega štetja'],
@@ -57,14 +69,31 @@ const IZG = [
 ];
 const izgovor = t => IZG.reduce((a, [r, z]) => a.replace(r, z), String(t));
 const split = t => izgovor(t).split(/(?<=[.!?])\s+(?=[A-ZČŠŽ])|(?<=:)\s+|\n+/).map(x => x.trim()).filter(x => /[\p{L}\d]/u.test(x));
+const EMO = /\p{Extended_Pictographic}\uFE0F?/gu;
+const splitDe = t => String(t).replace(EMO, '').replace(/[»«"„“]/g, '').split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => /[\p{L}\d]/u.test(x));
+/* Niz z oznakami ⟦…⟧ razdeli na stavke z jezikom (sl ali de). */
+const textToParts = (s, el) => String(s).split(/⟦([^⟧]*)⟧/).flatMap((t, i) => i % 2 ? splitDe(t).map(x => ({ t: x, el, lang: 'de' })) : split(t.replace(EMO, '')).map(x => ({ t: x, el, lang: 'sl' })));
+/* Besedilo elementa z oznakami ⟦…⟧ za dele v jeziku lang="de" (brez tujega jezika ostane enako kot prej). */
+function markDe(el) {
+  const inDe = /^de/i.test((el.closest('[lang]') || {}).lang || '');
+  if (!el.querySelector('[lang^="de"]')) return inDe ? D(el.innerText) : el.innerText;
+  let s = '', de = false, n; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while ((n = w.nextNode())) {
+    const pe = n.parentElement; if (!pe || pe.closest('svg,.say,script,style,[hidden]')) continue;
+    const jeDe = /^de/i.test((pe.closest('[lang]') || {}).lang || '');
+    if (jeDe !== de) { s += jeDe ? ' ⟦' : '⟧ '; de = jeDe; }
+    s += n.textContent;
+  }
+  return s + (de ? '⟧' : '');
+}
 /* Besedilo razdeli po vidnih odstavkih, da lahko označimo, kaj se trenutno bere. */
-const BLOKI = 'h1,h2,h3,p,li,.tile,.bar,.steps span,.pyr div,summary,.qq,.opts button,.fb,.res h2,.res p,.now';
+const BLOKI = 'h1,h2,h3,p,li,.tile,.bar,.steps span,.pyr div,summary,.qq,.opts button,.fb,.res h2,.res p,.now,.be';
 function toParts(root) {
   if (!root) return [];
   const all = [...root.querySelectorAll(BLOKI)].filter(e => e.offsetParent !== null || e.closest('details[open]'));
   const set = new Set(all);
   return all.filter(e => { for (let p = e.parentElement; p && p !== root; p = p.parentElement) if (set.has(p)) return false; return true; })
-    .flatMap(el => split(el.innerText).map(t => ({ t, el })));
+    .flatMap(el => textToParts(markDe(el), el));
 }
 function oznaci(el) {
   document.querySelectorAll('.bere').forEach(x => x.classList.remove('bere'));
@@ -76,7 +105,7 @@ function oznaci(el) {
 function plUI() {
   const pb = $('#pl-play'), st = $('#pl-st');
   if (pb) pb.innerHTML = PL.state === 'play' ? '❚❚ Pavza' : PL.state === 'pause' ? '▶ Nadaljuj' : '▶ Predvajaj';
-  if (st) { const v = curVoice(), w = !v ? 'branje ni na voljo' : /^sl/i.test(v.lang) ? '' : 'ni slovenskega glasu'; st.textContent = [PL.state === 'stop' ? '' : `Stavek ${Math.min(PL.n + 1, PL.parts.length)} od ${PL.parts.length}`, w].filter(Boolean).join(' · '); }
+  if (st) { const v = curVoice(), w = !v ? 'branje ni na voljo' : PL.parts.some(x => x.lang === 'de') && !deVoice() ? 'ni nemškega glasu (uporabi Microsoft Edge)' : /^sl/i.test(v.lang) ? '' : 'ni slovenskega glasu'; st.textContent = [PL.state === 'stop' ? '' : `Stavek ${Math.min(PL.n + 1, PL.parts.length)} od ${PL.parts.length}`, w].filter(Boolean).join(' · '); }
   document.querySelectorAll('.say.on').forEach(x => x.classList.remove('on'));
   if (PL.btn && PL.state !== 'stop') { PL.btn.classList.add('on'); if (PL.label) PL.btn.textContent = PL.state === 'play' ? 'Pavza' : 'Nadaljuj'; }
   else if (PL.btn && PL.label) PL.btn.textContent = PL.label;
@@ -101,7 +130,8 @@ function sayNext() {
   const g = PL.gen, v = curVoice(), part = PL.parts[PL.n], u = new SpeechSynthesisUtterance(part.t);
   oznaci(part.el); trak(part.t);
   u.onboundary = e => { if (g === PL.gen && (e.name === 'word' || e.name === undefined)) trakBeseda(e.charIndex); };
-  u.lang = v ? v.lang : 'sl-SI'; if (v) u.voice = v; u.rate = curRate() * (v && isNat(v) ? 1 : .9);
+  if (part.lang === 'de') { const dv = deVoice(); u.lang = dv ? dv.lang : 'de-DE'; if (dv) u.voice = dv; u.rate = curRate() * (dv && isNat(dv) ? .9 : .85); }
+  else { u.lang = v ? v.lang : 'sl-SI'; if (v) u.voice = v; u.rate = curRate() * (v && isNat(v) ? 1 : .9); }
   u.onend = () => { if (g !== PL.gen || PL.state !== 'play') return; PL.n++; plUI(); sayNext(); };
   u.onerror = e => { if (g !== PL.gen || /interrupt|cancel/.test(e.error)) return; PL.n++; sayNext(); };
   synth.speak(u);
@@ -118,8 +148,8 @@ function stopSpeak() { logListen(); oznaci(null); trak(null); PL.state = 'stop';
 function speak(text, btn, label) {
   if (PL.btn === btn && PL.state !== 'stop') { PL.state === 'play' ? plPause() : plPlay(); return; }
   stopSpeak();
-  const box = btn && btn.closest ? btn.closest('.qc, details, .short') : null;
-  PL.parts = typeof text === 'string' ? split(text).map(t => ({ t, el: box })) : toParts(text);
+  const box = btn && btn.closest ? btn.closest('.qc, details, .short, .be') : null;
+  PL.parts = typeof text === 'string' ? textToParts(text, box) : toParts(text);
   PL.glavno = text && text.id === 'txt';
   PL.n = PL.glavno ? zacetniStavek(PL.parts.length) : 0; PL.btn = btn; PL.label = label || null; plPlay();
 }
@@ -236,25 +266,51 @@ function miselniVzorec(c) {
    <div class="mv-v">${veje.map((v, i) => `<div class="mv-b" style="--b:${MVB[i % MVB.length]}"><div class="qtop"><b>${esc(v.t)}</b>${SAY(v.t + (v.k.length ? ': ' + v.k.join(', ') : ''))}</div><div class="mv-k">${v.k.map(k => `<span>${esc(k)}</span>`).join('')}</div></div>`).join('')}</div></section>`;
 }
 
+/* ---------- tuji jezik: besede s spolom in vaje iz njih ----------
+   c.besede: [[nemško (s členom), slovensko, množina?, emoji?], ...]; c.stavki: [[nemški stavek, slovenski pomen], ...] */
+const CLEN = /^(der|die|das)\s+/;
+function besedeHtml(c) {
+  const B = c.besede || []; if (!B.length) return '';
+  const spol = B.some(b => CLEN.test(b[0]));
+  return `<h2>Nove besede</h2>${spol ? '<p class="spoli">Barva pove spol: <b class="g-der" lang="de">der</b> moški, <b class="g-die" lang="de">die</b> ženski, <b class="g-das" lang="de">das</b> srednji.</p>' : ''}
+  <div class="bes">${B.map(b => {
+    const m = b[0].match(CLEN), beseda = m ? `<b class="cl">${m[1]}</b> ${esc(b[0].slice(m[0].length))}` : esc(b[0]);
+    return `<div class="be${m ? ' g-' + m[1] : ''}">${b[3] ? `<span class="em" aria-hidden="true">${b[3]}</span>` : ''}<span class="bde" lang="de">${beseda}</span><span class="bsl">${esc(b[1])}${b[2] ? `<small>množina: <span lang="de">${esc(b[2])}</span></small>` : ''}</span>${SAY(D(b[0]) + ' ' + b[1])}</div>`;
+  }).join('')}</div>`;
+}
+function jezikVaje(p, c) {
+  const B = c.besede || [], out = []; if (B.length < 3) return out;
+  const druge = (b, k) => shuffle(B.filter(x => x !== b && x[k] !== b[k])).slice(0, 2).map(x => x[k]);
+  // 1. poslušaj in izberi pomen (brez branja)
+  shuffle(B).slice(0, 3).forEach(b => { const o = shuffle([b[1], ...druge(b, 1)]); out.push({ id: 'Poslušaj: ' + D(b[0]), q: 'Poslušaj in izberi, kaj pomeni.', audio: b[0], o, a: o.indexOf(b[1]) }); });
+  // 2. kako se reče po nemško
+  shuffle(B).slice(0, 2).forEach(b => { const o = shuffle([b[0], ...druge(b, 0)]); out.push({ q: `Kako se po nemško reče »${b[1]}«?`, o: o.map(D), a: o.indexOf(b[0]) }); });
+  // 3. der, die ali das
+  shuffle(B.filter(b => CLEN.test(b[0]))).slice(0, 2).forEach(b => { const m = b[0].match(CLEN); out.push({ q: `${D(b[0].slice(m[0].length))} (${b[1]})`, spol: true, o: ['der', 'die', 'das'].map(D), a: ['der', 'die', 'das'].indexOf(m[1]) }); });
+  // 4. sestavi stavek
+  shuffle(c.stavki || []).slice(0, 1).forEach(([de, sl]) => { const w = de.split(' '); let cur = shuffle(w); for (let k = 0; k < 5 && w.length > 1 && cur.join(' ') === de; k++) cur = shuffle(w); out.push({ type: 'vrsta', de: true, q: `Sestavi stavek: ${sl}`, ok: w, cur }); });
+  return out;
+}
+
 /* ---------- odgovarjanje z glasom ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>';
 const STOPB = new Set('je in na v z s se so da ki ali pa ga jih po za od do iz kot tudi to ta te bi ne a o'.split(' '));
 const besede = t => norm(t).replace(/[^\p{L}\d\s]/gu, ' ').split(' ').filter(w => w && !STOPB.has(w));
 const koren = w => /^\d/.test(w) ? w : w.slice(0, Math.max(3, Math.min(5, w.length - 1)));
-function oceni(alts, odg) { const a = [...new Set(besede(izgovor(odg)).map(koren))]; if (!a.length) return 0; return Math.max(...alts.map(r => { const s = new Set(besede(izgovor(r)).map(koren)); return a.filter(x => s.has(x)).length / a.length; })); }
+function oceni(alts, odg, tuj) { const iz = tuj ? (t => t) : izgovor; const a = [...new Set(besede(iz(odg)).map(koren))]; if (!a.length) return 0; return Math.max(...alts.map(r => { const s = new Set(besede(iz(r)).map(koren)); return a.filter(x => s.has(x)).length / a.length; })); }
 function poslusajOdgovor(p, c, i, btn) {
   const out = $('#glas-' + i), [q, odg] = c.re[i];
   if (!SR) { out.textContent = 'Ta brskalnik ne zna poslušati. Uporabi Microsoft Edge ali Chrome.'; return; }
   stopSpeak();
-  const rec = new SR(); rec.lang = 'sl-SI'; rec.interimResults = false; rec.maxAlternatives = 4;
+  const tuj = !!p.jezik, rec = new SR(); rec.lang = tuj ? 'de-DE' : 'sl-SI'; rec.interimResults = false; rec.maxAlternatives = 4;
   btn.classList.add('on'); out.textContent = 'Poslušam … povej odgovor.';
   rec.onresult = ev => {
-    const alts = [...ev.results[0]].map(a => a.transcript), sc = oceni(alts, odg), ok = sc >= .5;
+    const alts = [...ev.results[0]].map(a => a.transcript), sc = Math.max(...[odg, ...(c.re[i][2] || [])].map(o => oceni(alts, o, tuj))), ok = sc >= .5;
     const msg = ok ? 'Pravilno!' : sc >= .25 ? 'Skoraj. Poglej pravilni odgovor.' : 'Ni čisto prav. Poglej pravilni odgovor.';
     out.innerHTML = `Rekla si: »${esc(alts[0])}«. <b>${msg}</b>`;
     out.previousElementSibling.open = true;
-    speak(msg + (ok ? '' : ' Pravilno je: ' + odg), btn);
+    speak(msg + (ok ? '' : ' Pravilno je: ' + (tuj ? D(odg) : odg)), btn);
     R.log({ vrsta: 'glas', predmet: p.id, poglavje: c.id, pravilni: ok ? 1 : 0, vseh: 1, napacni: ok ? null : [{ v: q, izbrala: '(odgovor z glasom)', pravilno: odg }] });
   };
   rec.onerror = ev => { out.textContent = ev.error === 'not-allowed' ? 'Dovoli uporabo mikrofona v brskalniku in poskusi znova.' : ev.error === 'no-speech' ? 'Nič nisem slišal. Poskusi znova.' : 'Poslušanje ni uspelo. Poskusi znova.'; };
@@ -265,7 +321,10 @@ function poslusajOdgovor(p, c, i, btn) {
 /* ---------- kartice ---------- */
 function kartice(p, c) {
   document.title = 'Kartice: ' + c.t + ' – ' + p.naslov;
-  const cards = pojmiIz(p, c.body).map(e => ({ f: e[1], b: e[2] })).concat(c.re.map(r => ({ f: r[0], b: r[1] })));
+  // tuji jezik: kartice so besede poglavja, pol v smeri nemško → slovensko, pol obratno
+  const cards = c.besede && c.besede.length
+    ? c.besede.map(b => { const sl = (b[3] ? b[3] + ' ' : '') + b[1]; return Math.random() < .5 ? { f: D(b[0]), b: sl } : { f: sl, b: D(b[0]) }; })
+    : pojmiIz(p, c.body).map(e => ({ f: e[1], b: e[2] })).concat(c.re.map(r => ({ f: r[0], b: r[1] })));
   let deck = shuffle(cards), i = 0, flip = false, znam = 0; const dvom = new Set();
   const draw = () => {
     if (i >= deck.length) {
@@ -278,7 +337,7 @@ function kartice(p, c) {
     }
     const k = deck[i], txt = flip ? k.b : k.f;
     app.innerHTML = `<div class="chead"><div class="wrap"><a class="back" href="#${p.id}/${c.id}">← Nazaj na poglavje</a><h1>Kartice: ${esc(c.t)}</h1><p>Kartica ${i + 1} od ${deck.length}. Preberi ali poslušaj, povej odgovor, nato obrni.</p></div></div>
-    <div class="wrap"><div class="kart ${flip ? 'zadaj' : ''}" id="kart" tabindex="0"><small>${flip ? 'Odgovor' : 'Vprašanje ali pojem'}</small><div class="kt">${esc(txt)}</div><div class="qtop" style="justify-content:flex-end">${SAY(txt)}</div></div>
+    <div class="wrap"><div class="kart ${flip ? 'zadaj' : ''}" id="kart" tabindex="0"><small>${flip ? 'Odgovor' : 'Vprašanje ali pojem'}</small><div class="kt">${deHtml(esc(txt))}</div><div class="qtop" style="justify-content:flex-end">${SAY(txt)}</div></div>
     <div class="row">${flip ? '<button id="kda">Znam</button><button class="btn2" id="kne">Še ne</button>' : '<button id="kob">Obrni kartico</button>'}</div></div>`;
     const nx = ok => { if (ok) { if (!dvom.has(k)) znam++; } else if (!dvom.has(k)) { dvom.add(k); deck.push(k); } i++; flip = false; draw(); };
     if (flip) { $('#kda').addEventListener('click', () => nx(true)); $('#kne').addEventListener('click', () => nx(false)); }
@@ -478,13 +537,13 @@ function chapter(p, c) {
   <div class="chead"><div class="wrap"><a class="back" href="#${p.id}">← ${p.naslov}: vsa poglavja</a><h1>${c.t}</h1>
   <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a><button class="btn2" id="say">Preberi na glas</button><a class="btn btn2" href="#${p.id}/${c.id}/kartice">Kartice</a>
    <label class="nacin">Branje <select id="nacin"><option value="koraki"${nacin === 'koraki' ? ' selected' : ''}>po korakih</option><option value="vse"${nacin === 'vse' ? ' selected' : ''}>vse naenkrat</option></select></label></div></div></div>
-  <div class="wrap"><article id="txt">${cilji(c)}${c.body}
-  <div class="short"><div class="qtop"><h3>Na kratko</h3>${SAY('Na kratko. ' + c.sh.join(' '))}</div><ul>${c.sh.map(x => `<li>${x}</li>`).join('')}</ul></div></article>
+  <div class="wrap"><article id="txt">${cilji(c)}${c.body}${besedeHtml(c)}
+  <div class="short"><div class="qtop"><h3>Na kratko</h3>${SAY('Na kratko. ' + c.sh.join(' '))}</div><ul>${c.sh.map(x => `<li>${deHtml(x)}</li>`).join('')}</ul></div></article>
   <div id="konec">
   ${miselniVzorec(c)}
   ${pj.length ? `<details class="slov"><summary><span>Slovarček poglavja (${pj.length} pojmov)</span></summary><dl>${pj.map(e => `<div><dt>${esc(e[1])}</dt><dd>${esc(e[2])}</dd>${SAY(e[1] + '. ' + e[2])}</div>`).join('')}</dl></details>` : ''}
-  <h2>Se spomniš?</h2><p>${SR ? 'Klikni mikrofon in povej odgovor. Ali pa odgovori na glas in klikni, da preveriš.' : 'Najprej odgovori na glas. Potem klikni in preveri.'}</p>
-  ${c.re.map((r, i) => `<details><summary><span>${r[0]}</span>${SAY(r[0])}${SR ? `<button class="say mic" type="button" data-mic="${i}" aria-label="Povej odgovor" title="Povej odgovor">${MIC}</button>` : ''}</summary><p><span>${r[1]}</span>${SAY(r[1])}</p></details><div class="glas" id="glas-${i}" aria-live="polite"></div>`).join('')}
+  ${p.jezik ? `<h2>Povej po nemško</h2><p>${SR ? 'Klikni mikrofon in povej po nemško. Ali pa povej na glas in klikni, da preveriš.' : 'Najprej povej na glas. Potem klikni in preveri.'}</p>` : `<h2>Se spomniš?</h2><p>${SR ? 'Klikni mikrofon in povej odgovor. Ali pa odgovori na glas in klikni, da preveriš.' : 'Najprej odgovori na glas. Potem klikni in preveri.'}</p>`}
+  ${c.re.map((r, i) => `<details><summary><span>${deHtml(r[0])}</span>${SAY(r[0])}${SR ? `<button class="say mic" type="button" data-mic="${i}" aria-label="Povej odgovor" title="Povej odgovor">${MIC}</button>` : ''}</summary><p>${p.jezik ? `<span lang="de">${esc(r[1])}</span>${SAY(D(r[1]))}` : `<span>${r[1]}</span>${SAY(r[1])}`}</p></details><div class="glas" id="glas-${i}" aria-live="polite"></div>`).join('')}
   ${SR && pj.length >= 2 ? `<section class="razlozi"><h2>Povej s svojimi besedami</h2><p>Klikni »Začni govoriti« in povej, kaj si se naučila. Ko končaš, klikni »Končaj«.</p>
    <div class="row"><button id="rz-zac" type="button">${MIC} Začni govoriti</button><button class="btn2" id="rz-kon" type="button" hidden>Končaj</button></div>
    <div id="rz-txt" class="rz-txt" aria-live="polite"></div><div id="rz-rez" aria-live="polite"></div></section>` : ''}
@@ -519,23 +578,24 @@ function chapter(p, c) {
 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // Vrstni red: najprej vprašanja, pri katerih se je zmotila (premešana), nato ostala (premešana).
-const uredi = (p, qs) => { const N = new Set(load(p.id)._napake || []); return [...shuffle(qs.filter(q => N.has(q.q))), ...shuffle(qs.filter(q => !N.has(q.q)))]; };
+const qid = q => q.id || q.q;
+const uredi = (p, qs) => { const N = new Set(load(p.id)._napake || []); return [...shuffle(qs.filter(q => N.has(qid(q)))), ...shuffle(qs.filter(q => !N.has(qid(q))))]; };
 const prep = (arr, from) => arr.map(x => { const o = shuffle(x.slice(1)); return { q: x[0], o, a: o.indexOf(x[1]), from }; });
 
 /* Ali je odgovor pravilen (za vse vrste vprašanj). */
 const prav = (q, x) => q.type ? !!(x && x.ok) : x === q.a;
 const opisOdg = (q, x) => q.type === 'tf' ? (x && x.c ? 'drži' : 'ne drži') : q.type === 'pari' ? (x ? x.n + ' napačnih povezav' : '') : q.type === 'vrsta' ? (x ? x.cur.join(', ') : '') : q.o[x];
-const opisPrav = q => q.type === 'tf' ? (q.t ? 'drži' : 'ne drži (pravilno: ' + q.pr + ')') : q.type === 'pari' ? 'vse povezave pravilne' : q.type === 'vrsta' ? q.ok.join(', ') : q.o[q.a];
+const opisPrav = q => q.type === 'tf' ? (q.t ? 'drži' : 'ne drži (pravilno: ' + q.pr + ')') : q.type === 'pari' ? 'vse povezave pravilne' : q.type === 'vrsta' ? q.ok.join(q.de ? ' ' : ', ') : q.o[q.a];
 
 /* Vaje poglavja: izbirna vprašanja + drži/ne drži + poveži pare + razvrsti po vrsti. */
 function sestaviVaje(p, c) {
-  const vse = p.vprasanja[c.id] || [], tf = shuffle(vse).slice(0, Math.min(2, Math.max(0, vse.length - 4)));
+  const vse = p.jezik ? shuffle(p.vprasanja[c.id] || []).slice(0, 5) : p.vprasanja[c.id] || [], tf = shuffle(vse).slice(0, Math.min(2, Math.max(0, vse.length - 4)));
   const out = prep(vse.filter(x => !tf.includes(x)));
   tf.forEach((x, i) => { const t = i % 2 === 0, odg = t ? x[1] : x[2 + Math.floor(Math.random() * (x.length - 2))]; out.push({ type: 'tf', q: x[0] + ' → ' + odg, t, pr: x[1] }); });
   const pj = pojmiIz(p, c.body);
   if (pj.length >= 3) { const s4 = shuffle(pj).slice(0, 4); out.push({ type: 'pari', q: 'Poveži pojme z razlagami.', L: s4.map(e => e[1]), D: shuffle(s4.map(e => e[2])), key: Object.fromEntries(s4.map(e => [e[1], e[2]])) }); }
-  const v = p.vrstni && p.vrstni[c.id]; if (v) out.push({ type: 'vrsta', q: 'Razvrsti po vrsti: ' + v[0], ok: v[1], cur: shuffle(v[1]) });
-  return out;
+  const v = p.vrstni && p.vrstni[c.id]; if (v) out.push({ type: 'vrsta', de: !!p.jezik, q: 'Razvrsti po vrsti: ' + v[0], ok: v[1], cur: shuffle(v[1]) });
+  return out.concat(jezikVaje(p, c));
 }
 
 function quiz(p, key, title, qs, back) {
@@ -543,11 +603,11 @@ function quiz(p, key, title, qs, back) {
   const ans = {}, tmp = {};
   const konec = () => {
     const g = qs.filter((q, k) => prav(q, ans[k])).length, S = load(p.id);
-    const nap = new Set(S._napake || []); qs.forEach((q, k) => prav(q, ans[k]) ? nap.delete(q.q) : nap.add(q.q)); S._napake = [...nap].slice(-200);
+    const nap = new Set(S._napake || []); qs.forEach((q, k) => prav(q, ans[k]) ? nap.delete(qid(q)) : nap.add(qid(q))); S._napake = [...nap].slice(-200);
     if (key === 'preizkus') S.preizkus = Math.max(S.preizkus || 0, g); else { S[key] = Math.max(S[key] || 0, starsOf(g / qs.length)); zapisiPonovitev(S, key, g / qs.length >= .7); }
     save(p.id, S);
     R.log({ vrsta: key === 'preizkus' ? 'preizkus' : 'vaje', predmet: p.id, poglavje: key === 'preizkus' ? null : key, pravilni: g, vseh: qs.length,
-      napacni: qs.map((q, k) => prav(q, ans[k]) ? null : { v: q.q, izbrala: opisOdg(q, ans[k]), pravilno: opisPrav(q) }).filter(Boolean) });
+      napacni: qs.map((q, k) => prav(q, ans[k]) ? null : { v: qid(q), izbrala: opisOdg(q, ans[k]), pravilno: opisPrav(q) }).filter(Boolean) });
   };
   const odgovori = (i, x) => { if (ans[i] !== undefined) return; ans[i] = x; if (Object.keys(ans).length === qs.length) konec(); stopSpeak(); const y = window.scrollY; draw(); window.scrollTo(0, y); };
   const karta = (q, i) => {
@@ -563,14 +623,14 @@ function quiz(p, key, title, qs, back) {
       body = `<p class="muted">Klikni pojem, nato njegovo razlago.</p><div class="pari"><div>${q.L.map((l, j) => `<button data-l="${j}" ${done || st.m[l] ? 'disabled' : ''} class="${st.m[l] || done ? 'ok' : st.sel === j ? 'izbran' : ''}">${esc(l)}</button>`).join('')}</div><div>${q.D.map((d, j) => { const used = Object.values(st.m).includes(d) || done; return `<button data-d="${j}" ${used ? 'disabled' : ''} class="${used ? 'ok' : ''}">${esc(d)}</button>`; }).join('')}</div></div>`;
     } else if (q.type === 'vrsta') {
       const cur = done ? x.cur : (tmp[i] || (tmp[i] = q.cur.slice()));
-      say = `Vprašanje ${i + 1}. ${q.q}. Zdaj je vrstni red: ${cur.join(', ')}.` + (done ? ' ' + fb : '');
-      body = `<ol class="vrsta">${cur.map((it, j) => `<li class="${done ? (it === q.ok[j] ? 'ok' : 'no') : ''}"><span>${esc(it)}</span>${done ? '' : `<span class="vb"><button class="btn2" data-gor="${j}" aria-label="Premakni gor" ${j === 0 ? 'disabled' : ''}>↑</button><button class="btn2" data-dol="${j}" aria-label="Premakni dol" ${j === cur.length - 1 ? 'disabled' : ''}>↓</button></span>`}</li>`).join('')}</ol>${done ? '' : '<button class="preveri">Preveri vrstni red</button>'}`;
+      say = `Vprašanje ${i + 1}. ${q.q}. Zdaj je vrstni red: ${cur.map(x => q.de ? D(x) : x).join(', ')}.` + (done ? ' ' + fb : '');
+      body = `<ol class="vrsta">${cur.map((it, j) => `<li class="${done ? (it === q.ok[j] ? 'ok' : 'no') : ''}"><span${q.de ? ' lang="de"' : ''}>${esc(it)}</span>${done ? '' : `<span class="vb"><button class="btn2" data-gor="${j}" aria-label="Premakni gor" ${j === 0 ? 'disabled' : ''}>↑</button><button class="btn2" data-dol="${j}" aria-label="Premakni dol" ${j === cur.length - 1 ? 'disabled' : ''}>↓</button></span>`}</li>`).join('')}</ol>${done ? '' : '<button class="preveri">Preveri vrstni red</button>'}`;
     } else {
-      say = `Vprašanje ${i + 1}. ${q.q} ` + (done ? fb : 'Možni odgovori: ' + q.o.map((o, k) => 'ABCD'[k] + ': ' + o + '.').join(' '));
-      body = `<div class="opts">${q.o.map((o, j) => `<button data-o="${j}" ${done ? 'disabled' : ''} class="${done && j === q.a ? 'ok' : done && j === x ? 'no' : ''}">${'ABCD'[j]}: ${o}</button>`).join('')}</div>`;
+      say = `Vprašanje ${i + 1}. ${q.q} ` + (q.audio ? D(q.audio) + ' ' : '') + (done ? fb : q.spol ? 'Izberi: ' + D('der, die, das') : 'Možni odgovori: ' + q.o.map((o, k) => 'ABCD'[k] + ': ' + o + '.').join(' '));
+      body = (q.audio ? `<button class="say poslusaj" type="button" data-say="${esc(D(q.audio))}">${SPK} Poslušaj besedo</button>` : '') + `<div class="opts${q.spol ? ' spol' : ''}">${q.o.map((o, j) => `<button data-o="${j}" ${done ? 'disabled' : ''} class="${q.spol ? 'g-' + brezOznak(o) + ' ' : ''}${done && j === q.a ? 'ok' : done && j === x ? 'no' : ''}">${q.spol ? '' : 'ABCD'[j] + ': '}${deHtml(o)}</button>`).join('')}</div>`;
     }
-    const lbl = q.type === 'tf' ? 'Drži ali ne drži?' : q.type === 'pari' ? 'Poveži pare' : q.type === 'vrsta' ? 'Razvrsti' : '';
-    return `<div class="qc ${done ? (ok ? 'good' : 'bad') : ''}" data-i="${i}"><div class="qtop"><div class="qq">${lbl ? `<span class="tip">${lbl}</span>` : ''}${i + 1}. ${esc(q.q)}${q.from ? `<small>${q.from}</small>` : ''}</div>${SAY(say)}</div>${body}<div class="fb">${fb}</div></div>`;
+    const lbl = q.type === 'tf' ? 'Drži ali ne drži?' : q.type === 'pari' ? 'Poveži pare' : q.type === 'vrsta' ? (q.de && /^Sestavi/.test(q.q) ? 'Sestavi stavek' : 'Razvrsti') : q.audio ? 'Poslušanje' : q.spol ? 'der, die ali das?' : '';
+    return `<div class="qc ${done ? (ok ? 'good' : 'bad') : ''}" data-i="${i}"><div class="qtop"><div class="qq">${lbl ? `<span class="tip">${lbl}</span>` : ''}${i + 1}. ${deHtml(esc(q.q))}${q.from ? `<small>${q.from}</small>` : ''}</div>${SAY(say)}</div>${body}<div class="fb">${deHtml(fb)}</div></div>`;
   };
   const draw = () => {
     const n = Object.keys(ans).length, good = qs.filter((q, i) => prav(q, ans[i])).length, end = n === qs.length, st = starsOf(good / qs.length);
@@ -617,7 +677,7 @@ function route() {
   const p = P[pid];
   if (!p) hub();
   else if (cid === 'preizkus') {
-    const qs = shuffle(uredi(p, p.poglavja.flatMap(c => prep(p.vprasanja[c.id] || [], c.t))).slice(0, NQ(p)));
+    const qs = shuffle(uredi(p, p.poglavja.flatMap(c => prep(p.vprasanja[c.id] || [], c.t).concat(p.jezik ? jezikVaje(p, c).filter(q => !q.type).map(q => ({ ...q, from: c.t })) : []))).slice(0, NQ(p)));
     quiz(p, 'preizkus', 'Preizkus znanja', qs, { href: '#' + p.id, t: 'Vsa poglavja' });
   } else {
     const c = p.poglavja.find(c => c.id === cid);

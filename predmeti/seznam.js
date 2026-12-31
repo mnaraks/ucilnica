@@ -2,5 +2,6 @@
 // Nov predmet doda agent /nov-predmet (glej .claude/skills/nov-predmet/SKILL.md).
 window.PREDMETI = [
   { id: 'geografija', naslov: 'Geografija', opis: 'Pokrajina, ovoji Zemlje, orientacija, koordinate in zemljevid.', barva: '#dfeefa' },
-  { id: 'zgodovina', naslov: 'Zgodovina', opis: 'Od zgodovinskih virov in prazgodovine do antične Grčije in Rima.', barva: '#f6e7b8' }
+  { id: 'zgodovina', naslov: 'Zgodovina', opis: 'Od zgodovinskih virov in prazgodovine do antične Grčije in Rima.', barva: '#f6e7b8' },
+  { id: 'nemscina', naslov: 'Nemščina', opis: 'Drugi tuji jezik: izgovorjava, pozdravi, števila. Z nemškim glasom.', barva: '#e6f0dc' }
 ];
