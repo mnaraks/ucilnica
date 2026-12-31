@@ -398,7 +398,7 @@ function nadaljujHtml() {
   }
   return `<div class="pon nadaljuj"><div><small>${esc(p.naslov)}</small><h2>${esc(ime)}</h2><p>${opis}</p></div><a class="btn" href="${href}">${gumb}</a></div>`;
 }
-const NOGA = () => `<footer>${R.on ? 'Napredek se shrani v tvoj račun.' : 'Napredek se shrani samo v tem brskalniku.'}</footer>`;
+const NOGA = () => '<footer></footer>'; // samo prostor na dnu strani
 function hub() {
   document.title = 'Učilnica';
   app.innerHTML = `
