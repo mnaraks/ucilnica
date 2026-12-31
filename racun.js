@@ -35,10 +35,13 @@ R.login = async (ime, geslo) => {
 
 // Nastavitve branja shrani v račun (z zamikom, da ni preveč zapisov).
 let nT = null;
-R.shrani = obj => {
-  if (!ON || !R.user) return;
+// takoj = true: shrani zdaj (ob odjavi ali zaprtju strani) in vrni obljubo.
+R.shrani = (obj, takoj) => {
+  if (!ON || !R.user) return Promise.resolve();
   clearTimeout(nT);
-  nT = setTimeout(async () => { try { const { error } = await sb.from('profili').update({ nastavitve: obj }).eq('id', R.user.id); if (error) console.warn(error.message); else if (R.profil) R.profil.nastavitve = obj; } catch (e) {} }, 800);
+  const zapisi = async () => { try { const { error } = await sb.from('profili').update({ nastavitve: obj }).eq('id', R.user.id); if (error) console.warn(error.message); else if (R.profil) R.profil.nastavitve = obj; } catch (e) {} };
+  if (takoj) return zapisi();
+  nT = setTimeout(zapisi, 800); return Promise.resolve();
 };
 
 R.logout = async () => { await R.flush(); if (sb) await sb.auth.signOut(); R.user = null; R.profil = null; };
