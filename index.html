@@ -28,7 +28,9 @@ document.write('<link rel="stylesheet" href="style.css' + SVEZE + '">');
  </div>
 </div>
 <script>
-['predmeti/seznam.js', 'app.js'].forEach(f => { const s = document.createElement('script'); s.src = f + SVEZE; s.async = false; document.body.appendChild(s); });
+['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js', 'nastavitve.js', 'racun.js', 'starsi.js', 'predmeti/seznam.js', 'app.js'].forEach(f => { const s = document.createElement('script'); s.src = /^https:/.test(f) ? f : f + SVEZE; s.async = false; document.body.appendChild(s); });
+// oznake celic tabele na telefonu
+new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while (p = p.previousElementSibling) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; } }).observe(document.body, { childList: true, subtree: true });
 </script>
 </body>
 </html>

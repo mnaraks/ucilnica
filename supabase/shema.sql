@@ -1,0 +1,49 @@
+-- Učilnica: baza za prijavo in napredek.
+-- Zaženi v Supabase → SQL Editor → New query → prilepi vse → Run.
+
+-- Profili: kdo je učenec in kdo starš.
+create table if not exists public.profili (
+  id uuid primary key references auth.users on delete cascade,
+  ime text not null,
+  vloga text not null check (vloga in ('ucenec', 'stars')),
+  stars_id uuid references public.profili(id)
+);
+
+-- Dogodki: odprto poglavje, poslušanje, vaje, preizkus.
+create table if not exists public.dogodki (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  vrsta text not null check (vrsta in ('odprto', 'poslusanje', 'vaje', 'preizkus')),
+  predmet text not null,
+  poglavje text,
+  sekunde int check (sekunde is null or sekunde between 0 and 36000),
+  pravilni int,
+  vseh int,
+  napacni jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists dogodki_user_cas on public.dogodki (user_id, created_at desc);
+
+-- Dostop prek spletne strani (samo prijavljeni; kaj vidijo, določajo pravila spodaj).
+grant select on public.profili to authenticated;
+grant select, insert on public.dogodki to authenticated;
+
+alter table public.profili enable row level security;
+alter table public.dogodki enable row level security;
+
+-- Vsak vidi svoj profil, starš tudi profile svojih otrok.
+drop policy if exists "profili_branje" on public.profili;
+create policy "profili_branje" on public.profili for select to authenticated
+  using (id = auth.uid() or stars_id = auth.uid());
+
+-- Vsak lahko zapiše samo svoje dogodke.
+drop policy if exists "dogodki_vpis" on public.dogodki;
+create policy "dogodki_vpis" on public.dogodki for insert to authenticated
+  with check (user_id = auth.uid());
+
+-- Vsak bere svoje dogodke, starš tudi dogodke svojih otrok.
+drop policy if exists "dogodki_branje" on public.dogodki;
+create policy "dogodki_branje" on public.dogodki for select to authenticated
+  using (user_id = auth.uid() or user_id in (select id from public.profili where stars_id = auth.uid()));
+
+-- Dogodkov ni mogoče spreminjati ali brisati iz spletne strani (ni pravil za update/delete).

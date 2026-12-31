@@ -8,6 +8,10 @@ Statična spletna stran (GitHub Pages) s šolskimi predmeti za branje, poslušan
 - `style.css` – skupni videz (temna tema, pisava Lexend).
 - `predmeti/seznam.js` – seznam predmetov (`window.PREDMETI`).
 - `predmeti/<id>.js` – vsebina enega predmeta, registrira se z `U.predmet({...})`.
+- `nastavitve.js` – Supabase URL in javni ključ anon (nikoli service_role).
+- `racun.js` – prijava (Supabase Auth), čakalna vrsta dogodkov, usklajevanje zvezdic med napravami.
+- `starsi.js` – pregled napredka za starše (`#starsi`).
+- `supabase/shema.sql`, `supabase/uporabniki.sql` – baza (tabeli `profili`, `dogodki`) in varnostna pravila (RLS).
 - `orodja/streznik.js` – lokalni predogled na http://127.0.0.1:8765 (vrata 8080 so na tem računalniku zasedena).
 - `orodja/izvleci-strani.ps1` – iz skeniranega PDF-ja izvleče strani kot JPG.
 - `.claude/skills/nov-predmet/` – agent za dodajanje predmeta iz PDF-ja.
@@ -15,7 +19,13 @@ Statična spletna stran (GitHub Pages) s šolskimi predmeti za branje, poslušan
 ## Naslovi (hash)
 `#` Učilnica · `#<predmet>` · `#<predmet>/<poglavje>` · `#<predmet>/<poglavje>/vaje` · `#<predmet>/preizkus`
 
+## Prijava in napredek
+- Supabase projekt `ehpgvmwrhxebcffdkyxj` (EU). Samostojna registracija je izklopljena; uporabnike doda starš v Supabase → Authentication → Users, nato jih poveže v tabeli `profili` (vloga `ucenec`/`stars`, `stars_id`).
+- Beležijo se dogodki `odprto`, `poslusanje` (sekunde), `vaje`, `preizkus` (pravilni, vseh, napačni odgovori). Starš jih bere v `#starsi`.
+- Nov predmet ne potrebuje sprememb v bazi: dogodki uporabljajo `id` predmeta in poglavja.
+
 ## Pravila
 - Brez gradnje (build): navaden HTML/CSS/JS, ki ga GitHub Pages servira neposredno.
 - Ne spreminjaj `id` obstoječih predmetov in poglavij: na njih je shranjen napredek (zvezdice).
 - Skenov in slik zvezka ne dodajaj v repozitorij (repozitorij je javen).
+- V repozitorij ne zapisuj e-naslovov ali imen uporabnikov.

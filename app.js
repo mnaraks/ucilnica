@@ -32,7 +32,14 @@ const SAY = t => `<button class="say" data-say="${esc(plain(t))}" aria-label="Pr
 const VKEY = 'ucilnica-glas', RKEY = 'ucilnica-hitrost';
 const getLS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-const PL = { parts: [], n: 0, state: 'stop', btn: null, label: null, gen: 0 };
+const PL = { parts: [], n: 0, state: 'stop', btn: null, label: null, gen: 0, t0: 0 };
+let KJE = { predmet: null, poglavje: null };
+const R = window.R || { on: false, log() {} };
+function logListen() {
+  if (!PL.t0) return;
+  const sec = Math.round((Date.now() - PL.t0) / 1000); PL.t0 = 0;
+  if (sec >= 3 && KJE.predmet) R.log({ vrsta: 'poslusanje', predmet: KJE.predmet, poglavje: KJE.poglavje, sekunde: sec });
+}
 const isNat = v => /natural|online/i.test(v.name);
 function voiceList() { if (!synth) return []; const all = synth.getVoices(), sl = all.filter(v => /^sl/i.test(v.lang)); return sl.length ? sl : all; }
 function defVoice(l) { return l.find(v => /petra/i.test(v.name) && isNat(v)) || l.find(v => /petra/i.test(v.name)) || l.find(isNat) || l[0]; }
@@ -60,11 +67,11 @@ function plPlay() {
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { const st = $('#pl-st'); if (st) st.textContent = 'Ta brskalnik ne zna brati na glas.'; return; }
   if (!PL.parts.length) { const t = $('#txt') || $('.qs'); if (!t) return; PL.parts = split(t.innerText); PL.n = 0; PL.btn = null; PL.label = null; }
   if (PL.n >= PL.parts.length) PL.n = 0;
-  PL.state = 'play'; PL.gen++; synth.cancel(); plUI();
+  PL.state = 'play'; PL.gen++; synth.cancel(); plUI(); if (!PL.t0) PL.t0 = Date.now();
   setTimeout(sayNext, 60);
 }
-function plPause() { PL.state = 'pause'; PL.gen++; if (synth) synth.cancel(); plUI(); }
-function stopSpeak() { PL.state = 'stop'; PL.gen++; if (synth) synth.cancel(); PL.n = 0; plUI(); PL.parts = []; PL.btn = null; PL.label = null; }
+function plPause() { logListen(); PL.state = 'pause'; PL.gen++; if (synth) synth.cancel(); plUI(); }
+function stopSpeak() { logListen(); PL.state = 'stop'; PL.gen++; if (synth) synth.cancel(); PL.n = 0; plUI(); PL.parts = []; PL.btn = null; PL.label = null; }
 function speak(text, btn, label) {
   if (PL.btn === btn && PL.state !== 'stop') { PL.state === 'play' ? plPause() : plPlay(); return; }
   stopSpeak(); PL.parts = split(text); PL.n = 0; PL.btn = btn; PL.label = label || null; plPlay();
@@ -90,10 +97,33 @@ document.addEventListener('click', e => { const b = e.target.closest('.say'); if
 const DEF_ICON = '<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#dfeefa"/><rect x="16" y="8" width="32" height="28" rx="3" fill="#fff" stroke="#4a6a8a"/><path d="M22 16h20M22 22h20M22 28h12" stroke="#4a6a8a" stroke-width="2"/></svg>';
 const icon = (p, id) => (p.ikone && p.ikone[id]) || p.ikona || DEF_ICON;
 
+function userBar() {
+  if (!R.on || !R.user) return '';
+  const ime = R.profil ? R.profil.ime : '';
+  return `<div class="ubar">${ime ? 'Prijavljen/a: <b>' + esc(ime) + '</b>' : ''}${R.profil && R.profil.vloga === 'stars' ? ' · <a href="#starsi">Pregled napredka</a>' : ''} · <button class="linkbtn" id="odjava" type="button">Odjava</button></div>`;
+}
+document.addEventListener('click', async e => { if (e.target.id === 'odjava') { await R.logout(); location.hash = ''; route(); } });
+function prijava(napaka) {
+  document.title = 'Prijava – Učilnica';
+  app.innerHTML = `<div class="hub" style="min-height:100vh"><div class="wrap">
+   <h1>Učilnica</h1><p>Prijavi se s svojim e-naslovom in geslom.</p>
+   <form id="login" class="login" autocomplete="on">
+    <label for="lg-ime">E-pošta ali uporabniško ime</label><input id="lg-ime" name="username" autocomplete="username" autocapitalize="none" required>
+    <label for="lg-geslo">Geslo</label><input id="lg-geslo" name="password" type="password" autocomplete="current-password" required>
+    <div class="err" id="lg-err" role="alert">${napaka || ''}</div>
+    <button type="submit" id="lg-btn">Prijava</button>
+   </form></div></div>`;
+  $('#login').addEventListener('submit', async e => {
+    e.preventDefault(); const b = $('#lg-btn'); b.disabled = true; b.textContent = 'Prijavljam …';
+    try { await R.login($('#lg-ime').value, $('#lg-geslo').value); location.hash = ''; route(); }
+    catch (er) { prijava(/invalid|credentials/i.test(er.message || '') ? 'Napačno uporabniško ime ali geslo.' : 'Prijava ni uspela. Preveri povezavo in poskusi znova.'); }
+  });
+  setTimeout(() => { const i = $('#lg-ime'); if (i) i.focus(); }, 50);
+}
 function hub() {
   document.title = 'Učilnica';
   app.innerHTML = `
-  <div class="hub"><div class="wrap wide"><h1>Učilnica</h1>
+  <div class="hub"><div class="wrap wide">${userBar()}<h1>Učilnica</h1>
    <p>Izberi predmet. Preberi ali poslušaj poglavje, reši vaje in zbiraj zvezdice.</p>
    <div class="subs">${window.PREDMETI.filter(m => P[m.id]).map(m => {
      const p = P[m.id], s = load(p.id), max = p.poglavja.length * 3, got = p.poglavja.reduce((a, c) => a + (s[c.id] || 0), 0);
@@ -139,6 +169,7 @@ function subject(p) {
 
 function chapter(p, c) {
   document.title = c.t + ' – ' + p.naslov;
+  R.log({ vrsta: 'odprto', predmet: p.id, poglavje: c.id });
   const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1];
   app.innerHTML = `
   <div class="chead"><div class="wrap"><a class="back" href="#${p.id}">← ${p.naslov}: vsa poglavja</a><h1>${c.t}</h1>
@@ -179,6 +210,8 @@ function quiz(p, key, title, qs, back) {
         const g = qs.filter((q, k) => ans[k] === q.a).length, S = load(p.id);
         if (key === 'preizkus') S.preizkus = Math.max(S.preizkus || 0, g); else S[key] = Math.max(S[key] || 0, starsOf(g / qs.length));
         save(p.id, S);
+        R.log({ vrsta: key === 'preizkus' ? 'preizkus' : 'vaje', predmet: p.id, poglavje: key === 'preizkus' ? null : key, pravilni: g, vseh: qs.length,
+          napacni: qs.map((q, k) => ans[k] === q.a ? null : { v: q.q, izbrala: q.o[ans[k]], pravilno: q.o[q.a] }).filter(Boolean) });
       }
       stopSpeak(); const y = window.scrollY; draw(); window.scrollTo(0, y);
     }));
@@ -189,8 +222,12 @@ function quiz(p, key, title, qs, back) {
 
 function route() {
   stopSpeak();
+  if (R.on && !R.user) { $('#player').hidden = true; return prijava(); }
+  const h0 = decodeURIComponent(location.hash.slice(1));
+  if (R.on && R.profil && R.profil.vloga === 'stars' && (h0 === '' || h0 === 'starsi')) { $('#player').hidden = true; return window.Starsi ? window.Starsi(app, P, esc) : hub(); }
   const pl = $('#player'); if (pl) pl.hidden = !P[decodeURIComponent(location.hash.slice(1)).split('/')[0]];
-  const [pid, cid, extra] = decodeURIComponent(location.hash.slice(1)).split('/');
+  const [pid, cid, extra] = h0.split('/');
+  KJE = { predmet: P[pid] ? pid : null, poglavje: P[pid] && cid !== 'preizkus' ? cid || null : null };
   const p = P[pid];
   if (!p) hub();
   else if (cid === 'preizkus') {
@@ -210,5 +247,5 @@ initPlayer();
 /* ---------- naloži vse predmete, nato prikaži ---------- */
 Promise.all((window.PREDMETI || []).map(m => new Promise(res => {
   const s = document.createElement('script'); s.src = 'predmeti/' + m.id + '.js' + (window.SVEZE || ''); s.onload = res; s.onerror = res; document.body.appendChild(s);
-}))).then(route);
+}))).then(() => (R.init ? R.init() : null)).then(route);
 }
