@@ -221,6 +221,8 @@ function chapter(p, c) {
 }
 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Vrstni red: najprej vprašanja, pri katerih se je zmotila (premešana), nato ostala (premešana).
+const uredi = (p, qs) => { const N = new Set(load(p.id)._napake || []); return [...shuffle(qs.filter(q => N.has(q.q))), ...shuffle(qs.filter(q => !N.has(q.q)))]; };
 const prep = (arr, from) => arr.map(x => { const o = shuffle(x.slice(1)); return { q: x[0], o, a: o.indexOf(x[1]), from }; });
 
 function quiz(p, key, title, qs, back) {
@@ -244,6 +246,7 @@ function quiz(p, key, title, qs, back) {
       const i = +b.dataset.q; if (ans[i] !== undefined) return; ans[i] = +b.dataset.o;
       if (Object.keys(ans).length === qs.length) {
         const g = qs.filter((q, k) => ans[k] === q.a).length, S = load(p.id);
+        const nap = new Set(S._napake || []); qs.forEach((q, k) => ans[k] === q.a ? nap.delete(q.q) : nap.add(q.q)); S._napake = [...nap].slice(-200);
         if (key === 'preizkus') S.preizkus = Math.max(S.preizkus || 0, g); else S[key] = Math.max(S[key] || 0, starsOf(g / qs.length));
         save(p.id, S);
         R.log({ vrsta: key === 'preizkus' ? 'preizkus' : 'vaje', predmet: p.id, poglavje: key === 'preizkus' ? null : key, pravilni: g, vseh: qs.length,
@@ -267,12 +270,12 @@ function route() {
   const p = P[pid];
   if (!p) hub();
   else if (cid === 'preizkus') {
-    const qs = shuffle(p.poglavja.flatMap(c => prep(p.vprasanja[c.id] || [], c.t))).slice(0, NQ(p));
+    const qs = shuffle(uredi(p, p.poglavja.flatMap(c => prep(p.vprasanja[c.id] || [], c.t))).slice(0, NQ(p)));
     quiz(p, 'preizkus', 'Preizkus znanja', qs, { href: '#' + p.id, t: 'Vsa poglavja' });
   } else {
     const c = p.poglavja.find(c => c.id === cid);
     if (!c) subject(p);
-    else if (extra === 'vaje') { const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1]; quiz(p, c.id, 'Vaje: ' + c.t, prep(p.vprasanja[c.id] || []), { href: '#' + p.id + '/' + c.id, t: 'Nazaj na poglavje', next: nx && '#' + p.id + '/' + nx.id }); }
+    else if (extra === 'vaje') { const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1]; quiz(p, c.id, 'Vaje: ' + c.t, uredi(p, prep(p.vprasanja[c.id] || [])), { href: '#' + p.id + '/' + c.id, t: 'Nazaj na poglavje', next: nx && '#' + p.id + '/' + nx.id }); }
     else chapter(p, c);
   }
   window.scrollTo(0, 0);
