@@ -27,37 +27,63 @@ const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const plain = s => String(s).replace(/<[^>]+>/g, '');
 const SAY = t => `<button class="say" data-say="${esc(plain(t))}" aria-label="Preberi na glas" title="Preberi na glas">${SPK}</button>`;
-let cur = null;
-function stopSpeak() {
-  if (synth) synth.cancel();
-  if (cur) { cur.b.classList.remove('on'); if (cur.label) cur.b.textContent = cur.label; cur = null; }
-  const st = $('#sayst'); if (st) st.textContent = '';
+/* predvajalnik: Predvajaj / Pavza / Ustavi, izbira glasu (privzeto Petra) in hitrosti.
+   Besedilo razdelimo na stavke; pavza si zapomni stavek in nadaljuje od tam. */
+const VKEY = 'ucilnica-glas', RKEY = 'ucilnica-hitrost';
+const getLS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const PL = { parts: [], n: 0, state: 'stop', btn: null, label: null, gen: 0 };
+const isNat = v => /natural|online/i.test(v.name);
+function voiceList() { if (!synth) return []; const all = synth.getVoices(), sl = all.filter(v => /^sl/i.test(v.lang)); return sl.length ? sl : all; }
+function defVoice(l) { return l.find(v => /petra/i.test(v.name) && isNat(v)) || l.find(v => /petra/i.test(v.name)) || l.find(isNat) || l[0]; }
+function curVoice() { const l = voiceList(), n = getLS(VKEY); return l.find(v => v.name === n) || defVoice(l); }
+const curRate = () => +(getLS(RKEY) || 1);
+const split = t => String(t).replace(/→/g, ', ').replace(/[»«]/g, '').split(/(?<=[.!?:])\s+|\n+/).map(x => x.trim()).filter(Boolean);
+function plUI() {
+  const pb = $('#pl-play'), st = $('#pl-st');
+  if (pb) pb.innerHTML = PL.state === 'play' ? '❚❚ Pavza' : PL.state === 'pause' ? '▶ Nadaljuj' : '▶ Predvajaj';
+  if (st) { const v = curVoice(), w = !v ? 'branje ni na voljo' : /^sl/i.test(v.lang) ? '' : 'ni slovenskega glasu'; st.textContent = [PL.state === 'stop' ? '' : `Stavek ${Math.min(PL.n + 1, PL.parts.length)} od ${PL.parts.length}`, w].filter(Boolean).join(' · '); }
+  document.querySelectorAll('.say.on').forEach(x => x.classList.remove('on'));
+  if (PL.btn && PL.state !== 'stop') { PL.btn.classList.add('on'); if (PL.label) PL.btn.textContent = PL.state === 'play' ? 'Pavza' : 'Nadaljuj'; }
+  else if (PL.btn && PL.label) PL.btn.textContent = PL.label;
 }
-function pickVoice() {
-  const sl = synth.getVoices().filter(v => /^sl/i.test(v.lang));
-  return sl.find(v => /petra/i.test(v.name) && /natural|online/i.test(v.name)) || sl.find(v => /petra/i.test(v.name)) || sl.find(v => /natural|online/i.test(v.name)) || sl[0];
+function sayNext() {
+  if (PL.state !== 'play') return;
+  if (PL.n >= PL.parts.length) { stopSpeak(); return; }
+  const g = PL.gen, v = curVoice(), u = new SpeechSynthesisUtterance(PL.parts[PL.n]);
+  u.lang = v ? v.lang : 'sl-SI'; if (v) u.voice = v; u.rate = curRate() * (v && isNat(v) ? 1 : .9);
+  u.onend = () => { if (g !== PL.gen || PL.state !== 'play') return; PL.n++; plUI(); sayNext(); };
+  u.onerror = e => { if (g !== PL.gen || /interrupt|cancel/.test(e.error)) return; PL.n++; sayNext(); };
+  synth.speak(u);
 }
-function speak(text, b, label) {
-  const st = $('#sayst');
-  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { if (st) st.textContent = 'Ta brskalnik ne zna brati na glas.'; return; }
-  if (cur && cur.b === b) { stopSpeak(); return; }
-  stopSpeak();
-  if (!synth.getVoices().length && !speak.w) { speak.w = 1; setTimeout(() => speak(text, b, label), 400); return; }
-  const v = pickVoice();
-  const parts = text.replace(/→/g, ', ').replace(/[»«]/g, '').split(/(?<=[.!?:])\s+|\n+/).map(s => s.trim()).filter(Boolean);
-  const me = { b, label }; cur = me; b.classList.add('on'); if (label) b.textContent = 'Ustavi branje';
-  if (st && label) st.textContent = !v ? 'Berem … (na tej napravi ni slovenskega glasu, zato lahko zveni tuje)' : /petra/i.test(v.name) ? 'Bere Petra …' : 'Berem … (glas Petra je na voljo v brskalniku Microsoft Edge)';
-  let n = 0;
-  const next = () => {
-    if (cur !== me) return;
-    if (n >= parts.length) { stopSpeak(); return; }
-    const u = new SpeechSynthesisUtterance(parts[n++]); u.lang = 'sl-SI'; if (v) u.voice = v; u.rate = v && /natural|online/i.test(v.name) ? 1 : .9;
-    u.onend = next; u.onerror = () => { if (cur === me) stopSpeak(); };
-    synth.speak(u);
-  };
-  try { next(); } catch (e) { stopSpeak(); if (st) st.textContent = 'Branje na glas tu ni na voljo.'; }
+function plPlay() {
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { const st = $('#pl-st'); if (st) st.textContent = 'Ta brskalnik ne zna brati na glas.'; return; }
+  if (!PL.parts.length) { const t = $('#txt') || $('.qs'); if (!t) return; PL.parts = split(t.innerText); PL.n = 0; PL.btn = null; PL.label = null; }
+  if (PL.n >= PL.parts.length) PL.n = 0;
+  PL.state = 'play'; PL.gen++; synth.cancel(); plUI();
+  setTimeout(sayNext, 60);
 }
-if (synth) synth.getVoices();
+function plPause() { PL.state = 'pause'; PL.gen++; if (synth) synth.cancel(); plUI(); }
+function stopSpeak() { PL.state = 'stop'; PL.gen++; if (synth) synth.cancel(); PL.n = 0; plUI(); PL.parts = []; PL.btn = null; PL.label = null; }
+function speak(text, btn, label) {
+  if (PL.btn === btn && PL.state !== 'stop') { PL.state === 'play' ? plPause() : plPlay(); return; }
+  stopSpeak(); PL.parts = split(text); PL.n = 0; PL.btn = btn; PL.label = label || null; plPlay();
+}
+function fillVoices() {
+  const sel = $('#pl-voice'); if (!sel) return;
+  const l = voiceList(), cv = curVoice();
+  sel.innerHTML = l.length ? l.map(v => `<option value="${esc(v.name)}"${cv && v.name === cv.name ? ' selected' : ''}>${esc(v.name.replace(/^Microsoft\s+/, '').replace(/\s*-\s*Slovenian.*$/i, '').replace(/\s*\(Slovenia\)/i, ''))}</option>`).join('') : '<option>ni glasov</option>';
+  plUI();
+}
+if (synth) { synth.getVoices(); synth.addEventListener ? synth.addEventListener('voiceschanged', fillVoices) : (synth.onvoiceschanged = fillVoices); }
+function initPlayer() {
+  $('#pl-play').addEventListener('click', () => PL.state === 'play' ? plPause() : plPlay());
+  $('#pl-stop').addEventListener('click', stopSpeak);
+  $('#pl-voice').addEventListener('change', e => { setLS(VKEY, e.target.value); if (PL.state === 'play') plPlay(); else plUI(); });
+  const r = $('#pl-rate'); r.value = String(curRate()); if (!r.value) r.value = '1';
+  r.addEventListener('change', e => { setLS(RKEY, e.target.value); if (PL.state === 'play') plPlay(); });
+  fillVoices(); setTimeout(fillVoices, 500);
+}
 document.addEventListener('click', e => { const b = e.target.closest('.say'); if (!b) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b); }, true);
 
 /* ---------- strani ---------- */
@@ -93,7 +119,7 @@ function subject(p) {
   document.title = p.naslov + ' – Učilnica';
   const S = load(p.id), done = p.poglavja.filter(c => S[c.id]).length, t = S.preizkus, nq = NQ(p);
   const E = p.casovniTrak;
-  const pic = E ? `<div class="tl"><div id="tls">${tlSvg(p, 0)}</div><div class="now" id="tln">${E[0][0]}</div><div class="fact" id="tlf">${E[0][1]} · ${E[0][2]}</div>
+  const pic = p.hero ? `<div class="tl">${p.hero}</div>` : E ?`<div class="tl"><div id="tls">${tlSvg(p, 0)}</div><div class="now" id="tln">${E[0][0]}</div><div class="fact" id="tlf">${E[0][1]} · ${E[0][2]}</div>
      <label for="tlr">Premakni drsnik skozi čas</label><input type="range" id="tlr" min="0" max="${E.length - 1}" step="1" value="0"></div>`
     : `<div class="icons">${p.poglavja.slice(0, 6).map(c => `<div>${icon(p, c.id)}</div>`).join('')}</div>`;
   app.innerHTML = `
@@ -106,6 +132,7 @@ function subject(p) {
   <ol class="list">${p.poglavja.map((c, i) => `<li><div class="num">${i + 1}</div><div class="ico">${icon(p, c.id)}</div><div><a href="#${p.id}/${c.id}">${c.t}</a><small>${c.s}</small></div>${starHtml(S[c.id] || 0)}</li>`).join('')}
   <li><div class="num q">?</div><div class="ico" style="background:#f7d8d2;font-weight:700;color:#7a2a20;font-size:22px">?</div><div><a href="#${p.id}/preizkus">Preizkus znanja</a><small>${nq} vprašanj iz vseh poglavij${t ? ` · najboljši rezultat ${t}/${nq}` : ''}</small></div>${starHtml(t ? starsOf(t / nq) : 0)}</li></ol>
   <footer>Napredek se shrani samo v tem brskalniku.</footer></div>`;
+  if (p.init) try { p.init(app.querySelector('.hero')); } catch (e) { console.error(e); }
   const r = $('#tlr');
   if (r) r.addEventListener('input', () => { const i = +r.value; $('#tls').innerHTML = tlSvg(p, i); $('#tln').textContent = E[i][0]; $('#tlf').textContent = E[i][1] + ' · ' + E[i][2]; });
 }
@@ -115,7 +142,7 @@ function chapter(p, c) {
   const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1];
   app.innerHTML = `
   <div class="chead"><div class="wrap"><a class="back" href="#${p.id}">← ${p.naslov}: vsa poglavja</a><h1>${c.t}</h1>
-  <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a><button class="btn2" id="say">Preberi na glas</button></div><div class="speak" id="sayst" aria-live="polite"></div></div></div>
+  <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a><button class="btn2" id="say">Preberi na glas</button></div></div></div>
   <div class="wrap"><article id="txt">${c.body}
   <div class="short"><div class="qtop"><h3>Na kratko</h3>${SAY('Na kratko. ' + c.sh.join(' '))}</div><ul>${c.sh.map(x => `<li>${x}</li>`).join('')}</ul></div></article>
   <h2>Se spomniš?</h2><p>Najprej odgovori na glas. Potem klikni in preveri.</p>
@@ -123,6 +150,7 @@ function chapter(p, c) {
   <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a>${nx ? `<a class="btn btn2" href="#${p.id}/${nx.id}">Naslednje poglavje</a>` : `<a class="btn btn2" href="#${p.id}/preizkus">Preizkus znanja</a>`}</div>
   <footer>Napredek se shrani samo v tem brskalniku.</footer></div>`;
   const sb = $('#say'); sb.addEventListener('click', () => speak($('#txt').innerText, sb, 'Preberi na glas'));
+  if (c.init) try { c.init($('#txt')); } catch (e) { console.error(e); }
 }
 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -161,6 +189,7 @@ function quiz(p, key, title, qs, back) {
 
 function route() {
   stopSpeak();
+  const pl = $('#player'); if (pl) pl.hidden = !P[decodeURIComponent(location.hash.slice(1)).split('/')[0]];
   const [pid, cid, extra] = decodeURIComponent(location.hash.slice(1)).split('/');
   const p = P[pid];
   if (!p) hub();
@@ -176,6 +205,7 @@ function route() {
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
+initPlayer();
 
 /* ---------- naloži vse predmete, nato prikaži ---------- */
 Promise.all((window.PREDMETI || []).map(m => new Promise(res => {
