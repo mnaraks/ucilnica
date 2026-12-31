@@ -88,7 +88,8 @@ R.sync = async () => {
 };
 
 R.otroci = async () => {
-  const { data, error } = await sb.from('profili').select('id, ime').eq('stars_id', R.user.id);
+  // RLS pokaže samo otroke, s katerimi je starš povezan (stars_id ali tabela starsi_otroci)
+  const { data, error } = await sb.from('profili').select('id, ime').eq('vloga', 'ucenec').neq('id', R.user.id);
   if (error) throw error; return data || [];
 };
 R.dogodki = async uid => {
