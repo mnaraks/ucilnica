@@ -12,7 +12,8 @@ Statična spletna stran (GitHub Pages) s šolskimi predmeti za branje, poslušan
 - `racun.js` – prijava (Supabase Auth), čakalna vrsta dogodkov, usklajevanje zvezdic med napravami.
 - `starsi.js` – pregled napredka za starše (`#starsi`).
 - `supabase/shema.sql`, `supabase/uporabniki.sql` – baza (tabeli `profili`, `dogodki`) in varnostna pravila (RLS).
-- `orodja/streznik.js` – lokalni predogled na http://127.0.0.1:8765 (vrata 8080 so na tem računalniku zasedena).
+- `zagon.js` – nalaganje skript (SRI za Supabase), nastavitve branja; v `index.html` ni vrinjenih skript zaradi CSP.
+- `orodja/streznik.js` – lokalni predogled na http://127.0.0.1:8765 (vrata 8080 so na tem računalniku zasedena); brez prijave: `?brezprijave`.
 - `orodja/izvleci-strani.ps1` – iz skeniranega PDF-ja izvleče strani kot JPG.
 - `.claude/skills/nov-predmet/` – agent za dodajanje predmeta iz PDF-ja.
 
@@ -29,3 +30,5 @@ Statična spletna stran (GitHub Pages) s šolskimi predmeti za branje, poslušan
 - Ne spreminjaj `id` obstoječih predmetov in poglavij: na njih je shranjen napredek (zvezdice).
 - Skenov in slik zvezka ne dodajaj v repozitorij (repozitorij je javen).
 - V repozitorij ne zapisuj e-naslovov ali imen uporabnikov.
+- Varnost: CSP v `index.html` (ob novem zunanjem viru ga dopolni), SRI za knjižnico Supabase (ob novi različici izračunaj nov hash), brez `innerHTML` s podatki iz baze brez `esc()`.
+- Branje na glas: okrajšave, ki jih glas ne zna prebrati, dodaj v `IZG` v `app.js`.

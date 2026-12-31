@@ -45,7 +45,34 @@ function voiceList() { if (!synth) return []; const all = synth.getVoices(), sl 
 function defVoice(l) { return l.find(v => /petra/i.test(v.name) && isNat(v)) || l.find(v => /petra/i.test(v.name)) || l.find(isNat) || l[0]; }
 function curVoice() { const l = voiceList(), n = getLS(VKEY); return l.find(v => v.name === n) || defVoice(l); }
 const curRate = () => +(getLS(RKEY) || 1);
-const split = t => String(t).replace(/→/g, ', ').replace(/[»«]/g, '').split(/(?<=[.!?:])\s+|\n+/).map(x => x.trim()).filter(Boolean);
+/* Izgovorjava okrajšav in znakov, da glas bere naravno (pomembno pri disleksiji). */
+const IZG = [
+  [/pr\.\s?n\.\s?št\./g, 'pred našim štetjem'], [/pr\.\s?Kr\./g, 'pred Kristusom'], [/po\s?Kr\./g, 'po Kristusu'], [/n\.\s?št\./g, 'našega štetja'],
+  [/s\.g\.š\./g, 'severne geografske širine'], [/j\.g\.š\./g, 'južne geografske širine'], [/v\.g\.d\./g, 'vzhodne geografske dolžine'], [/z\.g\.d\./g, 'zahodne geografske dolžine'],
+  [/\s?\((GŠ|GD)\)/g, ''], [/(?<!\p{L})GŠ(?!\p{L})/gu, 'geografska širina'], [/(?<!\p{L})GD(?!\p{L})/gu, 'geografska dolžina'],
+  [/(\d)\s*°/g, '$1 stopinj'], [/(\d)\s?km\b/g, '$1 kilometrov'], [/(\d)\s?cm\b/g, '$1 centimetrov'], [/(\d)\s?%/g, '$1 odstotkov'],
+  [/(\d)\s?:\s?(\d)/g, '$1 proti $2'], [/\s×\s/g, ' krat '], [/(\d+)\.\s?tis\./g, '$1. tisočletje'], [/\btis\./g, 'tisočletje'],
+  [/(\d+)\.\s?st(ol)?\./g, '$1. stoletje'], [/\bnpr\./g, 'na primer'], [/\bmio\b/g, 'milijona'], [/\bS, J, V, Z\b/g, 'sever, jug, vzhod, zahod'],
+  [/\s[–-]\s(?=\d)/g, ' do '], [/→/g, ', '], [/[»«"]/g, ''], [/\s[–-]\s/g, ', ']
+];
+const izgovor = t => IZG.reduce((a, [r, z]) => a.replace(r, z), String(t));
+const split = t => izgovor(t).split(/(?<=[.!?])\s+(?=[A-ZČŠŽ])|(?<=:)\s+|\n+/).map(x => x.trim()).filter(x => /[\p{L}\d]/u.test(x));
+/* Besedilo razdeli po vidnih odstavkih, da lahko označimo, kaj se trenutno bere. */
+const BLOKI = 'h1,h2,h3,p,li,.tile,.bar,.steps span,.pyr div,summary,.qq,.opts button,.fb,.res h2,.res p,.now';
+function toParts(root) {
+  if (!root) return [];
+  const all = [...root.querySelectorAll(BLOKI)].filter(e => e.offsetParent !== null || e.closest('details[open]'));
+  const set = new Set(all);
+  return all.filter(e => { for (let p = e.parentElement; p && p !== root; p = p.parentElement) if (set.has(p)) return false; return true; })
+    .flatMap(el => split(el.innerText).map(t => ({ t, el })));
+}
+function oznaci(el) {
+  document.querySelectorAll('.bere').forEach(x => x.classList.remove('bere'));
+  if (!el || !el.isConnected) return;
+  el.classList.add('bere');
+  const r = el.getBoundingClientRect(), h = innerHeight - 150;
+  if (r.top < 60 || r.bottom > h) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 function plUI() {
   const pb = $('#pl-play'), st = $('#pl-st');
   if (pb) pb.innerHTML = PL.state === 'play' ? '❚❚ Pavza' : PL.state === 'pause' ? '▶ Nadaljuj' : '▶ Predvajaj';
@@ -57,7 +84,8 @@ function plUI() {
 function sayNext() {
   if (PL.state !== 'play') return;
   if (PL.n >= PL.parts.length) { stopSpeak(); return; }
-  const g = PL.gen, v = curVoice(), u = new SpeechSynthesisUtterance(PL.parts[PL.n]);
+  const g = PL.gen, v = curVoice(), part = PL.parts[PL.n], u = new SpeechSynthesisUtterance(part.t);
+  oznaci(part.el);
   u.lang = v ? v.lang : 'sl-SI'; if (v) u.voice = v; u.rate = curRate() * (v && isNat(v) ? 1 : .9);
   u.onend = () => { if (g !== PL.gen || PL.state !== 'play') return; PL.n++; plUI(); sayNext(); };
   u.onerror = e => { if (g !== PL.gen || /interrupt|cancel/.test(e.error)) return; PL.n++; sayNext(); };
@@ -65,16 +93,19 @@ function sayNext() {
 }
 function plPlay() {
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { const st = $('#pl-st'); if (st) st.textContent = 'Ta brskalnik ne zna brati na glas.'; return; }
-  if (!PL.parts.length) { const t = $('#txt') || $('.qs'); if (!t) return; PL.parts = split(t.innerText); PL.n = 0; PL.btn = null; PL.label = null; }
+  if (!PL.parts.length) { PL.parts = toParts($('#txt') || $('.qs')); if (!PL.parts.length) return; PL.n = 0; PL.btn = null; PL.label = null; }
   if (PL.n >= PL.parts.length) PL.n = 0;
   PL.state = 'play'; PL.gen++; synth.cancel(); plUI(); if (!PL.t0) PL.t0 = Date.now();
   setTimeout(sayNext, 60);
 }
 function plPause() { logListen(); PL.state = 'pause'; PL.gen++; if (synth) synth.cancel(); plUI(); }
-function stopSpeak() { logListen(); PL.state = 'stop'; PL.gen++; if (synth) synth.cancel(); PL.n = 0; plUI(); PL.parts = []; PL.btn = null; PL.label = null; }
+function stopSpeak() { logListen(); oznaci(null); PL.state = 'stop'; PL.gen++; if (synth) synth.cancel(); PL.n = 0; plUI(); PL.parts = []; PL.btn = null; PL.label = null; }
 function speak(text, btn, label) {
   if (PL.btn === btn && PL.state !== 'stop') { PL.state === 'play' ? plPause() : plPlay(); return; }
-  stopSpeak(); PL.parts = split(text); PL.n = 0; PL.btn = btn; PL.label = label || null; plPlay();
+  stopSpeak();
+  const box = btn && btn.closest ? btn.closest('.qc, details, .short') : null;
+  PL.parts = typeof text === 'string' ? split(text).map(t => ({ t, el: box })) : toParts(text);
+  PL.n = 0; PL.btn = btn; PL.label = label || null; plPlay();
 }
 function fillVoices() {
   const sel = $('#pl-voice'); if (!sel) return;
@@ -89,6 +120,11 @@ function initPlayer() {
   $('#pl-voice').addEventListener('change', e => { setLS(VKEY, e.target.value); if (PL.state === 'play') plPlay(); else plUI(); });
   const r = $('#pl-rate'); r.value = String(curRate()); if (!r.value) r.value = '1';
   r.addEventListener('change', e => { setLS(RKEY, e.target.value); if (PL.state === 'play') plPlay(); });
+  const tm = $('#pl-tema'), vl = $('#pl-velikost');
+  tm.value = document.documentElement.dataset.tema || 'temno';
+  vl.value = getLS('ucilnica-velikost') || '1';
+  tm.addEventListener('change', () => { document.documentElement.dataset.tema = tm.value; setLS('ucilnica-tema', tm.value); });
+  vl.addEventListener('change', () => { document.documentElement.style.setProperty('--vel', vl.value); setLS('ucilnica-velikost', vl.value); });
   fillVoices(); setTimeout(fillVoices, 500);
 }
 document.addEventListener('click', e => { const b = e.target.closest('.say'); if (!b) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b); }, true);
@@ -180,7 +216,7 @@ function chapter(p, c) {
   ${c.re.map(r => `<details><summary><span>${r[0]}</span>${SAY(r[0])}</summary><p><span>${r[1]}</span>${SAY(r[1])}</p></details>`).join('')}
   <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a>${nx ? `<a class="btn btn2" href="#${p.id}/${nx.id}">Naslednje poglavje</a>` : `<a class="btn btn2" href="#${p.id}/preizkus">Preizkus znanja</a>`}</div>
   <footer>Napredek se shrani samo v tem brskalniku.</footer></div>`;
-  const sb = $('#say'); sb.addEventListener('click', () => speak($('#txt').innerText, sb, 'Preberi na glas'));
+  const sb = $('#say'); sb.addEventListener('click', () => speak($('#txt'), sb, 'Preberi na glas'));
   if (c.init) try { c.init($('#txt')); } catch (e) { console.error(e); }
 }
 

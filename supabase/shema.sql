@@ -47,3 +47,14 @@ create policy "dogodki_branje" on public.dogodki for select to authenticated
   using (user_id = auth.uid() or user_id in (select id from public.profili where stars_id = auth.uid()));
 
 -- Dogodkov ni mogoče spreminjati ali brisati iz spletne strani (ni pravil za update/delete).
+
+-- Varnostni popravki (OWASP, 2026-12-31) --------------------------------------
+-- Funkcijo za samodejni RLS sme klicati samo lastnik (ne prek API).
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+-- Omejitev velikosti zapisov (preprečuje zlorabo prostora).
+alter table public.dogodki drop constraint if exists dogodki_napacni_velikost;
+alter table public.dogodki add constraint dogodki_napacni_velikost check (napacni is null or pg_column_size(napacni) < 20000);
+alter table public.dogodki drop constraint if exists dogodki_predmet_dolzina;
+alter table public.dogodki add constraint dogodki_predmet_dolzina check (length(predmet) <= 60 and (poglavje is null or length(poglavje) <= 60));
+-- Neprijavljeni nimajo nobenih pravic na tabelah.
+revoke all on public.profili, public.dogodki from anon;

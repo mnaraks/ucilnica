@@ -1,6 +1,6 @@
 :root{color-scheme:dark;--bg:#0f1620;--hero:#24446b;--ink:#eef2f7;--mute:#a9b4c4;--yel:#f5d547;--blue:#7fb8ff;--line:#26313f;--card:#18222e;--green:#26402a;--red:#e8705f;--ok:#5fc27a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.8 Lexend,system-ui,sans-serif;letter-spacing:.015em;word-spacing:.1em;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(18px * var(--vel, 1))/1.8 Lexend,system-ui,sans-serif;letter-spacing:.015em;word-spacing:.1em;overflow-x:clip}
 h1,h2,h3{line-height:1.12;margin:0}
 h1{font-size:clamp(34px,6vw,52px)}
 h2{font-size:clamp(22px,3.4vw,28px);margin:40px 0 12px}
@@ -152,3 +152,29 @@ th{color:var(--mute);font-weight:600;font-size:14px}
 .mist i{font-style:normal;font-weight:600}.mist .no{color:#ffb4a8}.mist .ok{color:#9be0ae}
 .act{list-style:none;padding:0;font-size:15px}.act li{border-bottom:1px solid var(--line);padding:6px 0;margin:0}.act small{color:var(--mute);margin-right:6px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-inline-start:-8em;color:var(--mute)}}
+
+/* sledenje branju */
+.bere{background:rgba(245,213,71,.18);box-shadow:0 0 0 3px rgba(245,213,71,.55);border-radius:6px}
+@media (prefers-reduced-motion:no-preference){.bere{transition:background .2s,box-shadow .2s}}
+
+/* kremasto ozadje (manj bleščanja, temne črke na svetli podlagi – priporočilo BDA) */
+[data-tema=kremasto]{color-scheme:light;--bg:#fbf6e9;--ink:#1f1f1f;--mute:#555046;--card:#f3ebd6;--line:#e0d5ba;--hero:#efe2bf;--blue:#1d5fbf;--green:#e2ecd2;--yel:#f2c94c;--ok:#2e8b4a;--red:#c0503f}
+[data-tema=kremasto] .hub,[data-tema=kremasto] .hero,[data-tema=kremasto] .chead{color:var(--ink)}
+[data-tema=kremasto] .hub p,[data-tema=kremasto] .hero p,[data-tema=kremasto] .back,[data-tema=kremasto] .ubar,[data-tema=kremasto] .ubar a,[data-tema=kremasto] .linkbtn{color:#3d3a33}
+[data-tema=kremasto] .btn2,[data-tema=kremasto] .say,[data-tema=kremasto] .opts button,[data-tema=kremasto] #player select{background:#fffdf6;color:var(--ink);border-color:#cbbf9f}
+[data-tema=kremasto] .opts button.ok{background:#d6efd9;border-color:var(--ok)}
+[data-tema=kremasto] .opts button.no{background:#f6d9d3;border-color:var(--red)}
+[data-tema=kremasto] .sub{background:#fffdf6;color:var(--ink)}
+[data-tema=kremasto] .num{background:#2f5a8a;color:#fff}
+[data-tema=kremasto] .tile.box,[data-tema=kremasto] .bar div,[data-tema=kremasto] .kpis div,[data-tema=kremasto] .db,[data-tema=kremasto] .meter{background:#f3ebd6}
+[data-tema=kremasto] .kpis b{color:#8a5a00}
+[data-tema=kremasto] .kpis span,[data-tema=kremasto] .stars i{color:#6b6556}
+[data-tema=kremasto] .stars{color:#c08a00}
+[data-tema=kremasto] .steps span{background:#2f5a8a;color:#fff}
+[data-tema=kremasto] details p{color:#1f4d2b}
+[data-tema=kremasto] .short{background:var(--green)}
+[data-tema=kremasto] .list li::before{border-color:#cbbf9f}
+[data-tema=kremasto] #player{background:#f3ebd6;border-top-color:#d8ccad}
+[data-tema=kremasto] .login input{background:#fffdf6;color:var(--ink);border-color:#b8ab88}
+[data-tema=kremasto] .bere{background:rgba(242,201,76,.35);box-shadow:0 0 0 3px rgba(200,150,0,.6)}
+[data-tema=kremasto] .short[style]{background:#f6e7b0 !important}

@@ -3,18 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://ehpgvmwrhxebcffdkyxj.supabase.co wss://ehpgvmwrhxebcffdkyxj.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>Učilnica</title>
 <meta name="description" content="Učilnica: šolski predmeti za branje, poslušanje in vaje.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
-<meta http-equiv="Cache-Control" content="no-cache">
-<script>
-// Vedno naloži najnovejše datoteke (GitHub Pages sicer do 10 minut kaže staro različico).
-window.SVEZE = '?t=' + Date.now();
-document.write('<link rel="stylesheet" href="style.css' + SVEZE + '">');
-</script>
-<noscript><link rel="stylesheet" href="style.css"></noscript>
+<link rel="stylesheet" href="style.css" id="slog">
+<script src="zagon.js"></script>
 </head>
 <body>
 <div id="app"><div class="hub"><div class="wrap wide"><h1>Učilnica</h1><p>Nalagam …</p></div></div></div>
@@ -24,13 +21,10 @@ document.write('<link rel="stylesheet" href="style.css' + SVEZE + '">');
   <button id="pl-stop" type="button" class="btn2">■ Ustavi</button>
   <label>Glas <select id="pl-voice"></select></label>
   <label>Hitrost <select id="pl-rate"><option value="0.8">počasi</option><option value="0.9">malo počasneje</option><option value="1">običajno</option><option value="1.15">hitreje</option></select></label>
+  <label>Ozadje <select id="pl-tema"><option value="temno">temno</option><option value="kremasto">kremasto</option></select></label>
+  <label>Črke <select id="pl-velikost"><option value="1">običajne</option><option value="1.15">večje</option><option value="1.3">največje</option></select></label>
   <span id="pl-st" aria-live="polite"></span>
  </div>
 </div>
-<script>
-['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js', 'nastavitve.js', 'racun.js', 'starsi.js', 'predmeti/seznam.js', 'app.js'].forEach(f => { const s = document.createElement('script'); s.src = /^https:/.test(f) ? f : f + SVEZE; s.async = false; document.body.appendChild(s); });
-// oznake celic tabele na telefonu
-new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while (p = p.previousElementSibling) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; } }).observe(document.body, { childList: true, subtree: true });
-</script>
 </body>
 </html>

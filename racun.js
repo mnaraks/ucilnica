@@ -2,7 +2,9 @@
 // Če v nastavitve.js ni Supabase podatkov, stran deluje brez prijave.
 {
 const N = window.NASTAVITVE || {};
-const ON = !!(N.supabaseUrl && N.supabaseKljuc && window.supabase);
+// Lokalni predogled brez prijave: http://127.0.0.1:8765/?brezprijave (deluje samo na tem računalniku).
+const LOKALNO = location.hostname === '127.0.0.1' && /brezprijave/.test(location.search);
+const ON = !!(N.supabaseUrl && N.supabaseKljuc && window.supabase) && !LOKALNO;
 const R = window.R = { on: ON, user: null, profil: null };
 const sb = ON ? window.supabase.createClient(N.supabaseUrl, N.supabaseKljuc, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
 const QK = 'ucilnica-vrsta';
