@@ -14,6 +14,7 @@ window.Starsi = async (app, P, esc) => {
   } catch (e) { app.querySelector('p').textContent = 'Podatkov ni bilo mogoče naložiti: ' + (e.message || e); }
 
   function render(otrok) {
+    ev = (ev || []).slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     const day = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     const fmtD = d => new Date(d).toLocaleDateString('sl-SI', { weekday: 'short', day: 'numeric', month: 'numeric' });
     const fmtDT = d => new Date(d).toLocaleString('sl-SI', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -29,7 +30,7 @@ window.Starsi = async (app, P, esc) => {
     const lastAct = ev[0] ? fmtDT(ev[0].created_at) : '—';
 
     // zadnjih 14 dni
-    const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (13 - i)); return day(d); });
+    const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); return day(d); }); // danes najprej
     const perDay = Object.fromEntries(days.map(d => [d, { s: 0, v: 0 }]));
     ev.forEach(e => { const k = day(e.created_at); if (!perDay[k]) return; if (e.vrsta === 'poslusanje') perDay[k].s += e.sekunde || 0; if (e.vrsta === 'vaje' || e.vrsta === 'preizkus') perDay[k].v++; });
     const maxS = Math.max(60, ...days.map(d => perDay[d].s));
@@ -42,6 +43,7 @@ window.Starsi = async (app, P, esc) => {
         const best = vaje.reduce((b, e) => (!b || e.pravilni / e.vseh > b.pravilni / b.vseh) ? e : b, null);
         return { t: c.t, odprto: E.filter(e => e.vrsta === 'odprto').length, s: E.filter(e => e.vrsta === 'poslusanje').reduce((a, e) => a + (e.sekunde || 0), 0), n: vaje.length, best, zadnjic: E[0] ? E[0].created_at : null };
       });
+      rows.sort((a, b) => (b.zadnjic ? new Date(b.zadnjic) : 0) - (a.zadnjic ? new Date(a.zadnjic) : 0));
       const tests = ev.filter(e => e.predmet === pid && e.vrsta === 'preizkus');
       return { pid, rows, tests };
     });

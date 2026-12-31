@@ -595,6 +595,11 @@ function quiz(p, key, title, qs, back) {
 function route() {
   stopSpeak(); zapriPojem();
   if (R.on && !R.user) { $('#player').hidden = true; return prijava(); }
+  if (R.on && R.user && R.brezProfila) {
+    $('#player').hidden = true; document.title = 'Učilnica';
+    app.innerHTML = `<div class="hub" style="min-height:100vh"><div class="wrap">${userBar()}<h1>Učilnica</h1><p>Ta račun še ni nastavljen (manjka profil učenca ali starša). Starš ga nastavi v Supabase z datoteko supabase/uporabniki.sql.</p></div></div>`;
+    return;
+  }
   const h0 = decodeURIComponent(location.hash.slice(1));
   if (R.on && R.profil && R.profil.vloga === 'stars' && (h0 === '' || h0 === 'starsi')) { $('#player').hidden = true; return window.Starsi ? window.Starsi(app, P, esc) : hub(); }
   const pl = $('#player'); if (pl) pl.hidden = !P[decodeURIComponent(location.hash.slice(1)).split('/')[0]];

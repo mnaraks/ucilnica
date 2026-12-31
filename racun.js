@@ -12,8 +12,8 @@ const getQ = () => { try { return JSON.parse(localStorage.getItem(QK)) || []; } 
 const setQ = q => { try { localStorage.setItem(QK, JSON.stringify(q.slice(-500))); } catch (e) {} };
 
 async function loadProfil() {
-  const { data } = await sb.from('profili').select('id, ime, vloga, stars_id, nastavitve').eq('id', R.user.id).maybeSingle();
-  R.profil = data || null;
+  const { data, error } = await sb.from('profili').select('id, ime, vloga, stars_id, nastavitve').eq('id', R.user.id).maybeSingle();
+  R.profil = data || null; R.brezProfila = !error && !data;
   if (R.profil && R.profil.nastavitve && R.uporabi) try { R.uporabi(R.profil.nastavitve); } catch (e) { console.error(e); }
 }
 
