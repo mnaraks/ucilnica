@@ -12,8 +12,9 @@ const getQ = () => { try { return JSON.parse(localStorage.getItem(QK)) || []; } 
 const setQ = q => { try { localStorage.setItem(QK, JSON.stringify(q.slice(-500))); } catch (e) {} };
 
 async function loadProfil() {
-  const { data } = await sb.from('profili').select('id, ime, vloga, stars_id').eq('id', R.user.id).maybeSingle();
+  const { data } = await sb.from('profili').select('id, ime, vloga, stars_id, nastavitve').eq('id', R.user.id).maybeSingle();
   R.profil = data || null;
+  if (R.profil && R.profil.nastavitve && R.uporabi) try { R.uporabi(R.profil.nastavitve); } catch (e) { console.error(e); }
 }
 
 R.init = async () => {
@@ -30,6 +31,14 @@ R.login = async (ime, geslo) => {
   const { data, error } = await sb.auth.signInWithPassword({ email, password: geslo });
   if (error) throw error;
   R.user = data.user; await loadProfil(); await R.sync(); R.flush();
+};
+
+// Nastavitve branja shrani v račun (z zamikom, da ni preveč zapisov).
+let nT = null;
+R.shrani = obj => {
+  if (!ON || !R.user) return;
+  clearTimeout(nT);
+  nT = setTimeout(async () => { try { const { error } = await sb.from('profili').update({ nastavitve: obj }).eq('id', R.user.id); if (error) console.warn(error.message); else if (R.profil) R.profil.nastavitve = obj; } catch (e) {} }, 800);
 };
 
 R.logout = async () => { await R.flush(); if (sb) await sb.auth.signOut(); R.user = null; R.profil = null; };

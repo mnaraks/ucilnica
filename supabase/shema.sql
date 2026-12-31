@@ -62,3 +62,14 @@ revoke all on public.profili, public.dogodki from anon;
 -- Nova tipa dogodkov: kartice in odgovor z glasom (2026-12-31).
 alter table public.dogodki drop constraint if exists dogodki_vrsta_check;
 alter table public.dogodki add constraint dogodki_vrsta_check check (vrsta in ('odprto', 'poslusanje', 'vaje', 'preizkus', 'kartice', 'glas'));
+
+-- Nastavitve branja v računu (2026-12-31). Prijavljeni smejo spreminjati SAMO stolpec nastavitve.
+alter table public.profili add column if not exists nastavitve jsonb not null default '{}'::jsonb;
+alter table public.profili drop constraint if exists profili_nastavitve_velikost;
+alter table public.profili add constraint profili_nastavitve_velikost check (pg_column_size(nastavitve) < 2000);
+revoke insert, update, delete, truncate, references, trigger on public.profili from authenticated;
+grant update (nastavitve) on public.profili to authenticated;
+revoke update, delete, truncate, references, trigger on public.dogodki from authenticated;
+drop policy if exists "profili_nastavitve" on public.profili;
+create policy "profili_nastavitve" on public.profili for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());

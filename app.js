@@ -114,6 +114,21 @@ function fillVoices() {
   plUI();
 }
 if (synth) { synth.getVoices(); synth.addEventListener ? synth.addEventListener('voiceschanged', fillVoices) : (synth.onvoiceschanged = fillVoices); }
+/* Nastavitve branja: zberi in uporabi (za shranjevanje v račun). */
+const NKEYS = { glas: VKEY, hitrost: RKEY, tema: 'ucilnica-tema', razmik: 'ucilnica-razmik', velikost: 'ucilnica-velikost' };
+function zberiNastavitve() { const o = {}; for (const k in NKEYS) { const v = getLS(NKEYS[k]); if (v) o[k] = String(v).slice(0, 120); } return o; }
+function uporabiNastavitve(n) {
+  if (!n || typeof n !== 'object') return;
+  for (const k in NKEYS) if (typeof n[k] === 'string' && n[k]) setLS(NKEYS[k], n[k]);
+  const D = document.documentElement, tema = getLS(NKEYS.tema), raz = getLS(NKEYS.razmik), vel = getLS(NKEYS.velikost);
+  if (tema) { D.dataset.tema = tema; if (tema === 'temno') delete D.dataset.svetlo; else D.dataset.svetlo = '1'; }
+  if (raz) D.dataset.razmik = raz;
+  if (vel) D.style.setProperty('--vel', vel);
+  const set = (id, v) => { const e = $(id); if (e && v) e.value = v; };
+  set('#pl-tema', tema); set('#pl-razmik', raz); set('#pl-velikost', vel); set('#pl-rate', getLS(RKEY));
+  fillVoices();
+}
+R.uporabi = uporabiNastavitve;
 function initPlayer() {
   $('#pl-play').addEventListener('click', () => PL.state === 'play' ? plPause() : plPlay());
   $('#pl-stop').addEventListener('click', stopSpeak);
@@ -128,6 +143,8 @@ function initPlayer() {
   rz.value = D.dataset.razmik || 'obicajni';
   rz.addEventListener('change', () => { D.dataset.razmik = rz.value; setLS('ucilnica-razmik', rz.value); });
   vl.addEventListener('change', () => { document.documentElement.style.setProperty('--vel', vl.value); setLS('ucilnica-velikost', vl.value); });
+  // vsako spremembo nastavitev shrani tudi v račun
+  $('#player').addEventListener('change', () => { if (R.shrani) R.shrani(zberiNastavitve()); });
   fillVoices(); setTimeout(fillVoices, 500);
 }
 document.addEventListener('click', e => { const b = e.target.closest('.say'); if (!b || b.classList.contains('mic')) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b); }, true);
