@@ -209,6 +209,6 @@ initPlayer();
 
 /* ---------- naloži vse predmete, nato prikaži ---------- */
 Promise.all((window.PREDMETI || []).map(m => new Promise(res => {
-  const s = document.createElement('script'); s.src = 'predmeti/' + m.id + '.js'; s.onload = res; s.onerror = res; document.body.appendChild(s);
+  const s = document.createElement('script'); s.src = 'predmeti/' + m.id + '.js' + (window.SVEZE || ''); s.onload = res; s.onerror = res; document.body.appendChild(s);
 }))).then(route);
 }
