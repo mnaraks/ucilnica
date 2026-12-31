@@ -81,11 +81,25 @@ function plUI() {
   if (PL.btn && PL.state !== 'stop') { PL.btn.classList.add('on'); if (PL.label) PL.btn.textContent = PL.state === 'play' ? 'Pavza' : 'Nadaljuj'; }
   else if (PL.btn && PL.label) PL.btn.textContent = PL.label;
 }
+/* Bralni trak: trenutni stavek z velikimi črkami, označena beseda, ki jo glas izgovarja. */
+function trak(t) {
+  const el = $('#trak'); if (!el) return;
+  if (t == null) { el.hidden = true; el.innerHTML = ''; return; }
+  let pos = 0;
+  el.innerHTML = t.split(/(\s+)/).map(w => { const a = pos; pos += w.length; return /^\s+$/.test(w) ? w : `<span data-a="${a}" data-b="${pos}">${esc(w)}</span>`; }).join('');
+  el.hidden = false;
+}
+function trakBeseda(i) {
+  const el = $('#trak'); if (!el) return;
+  el.querySelectorAll('.bw').forEach(x => x.classList.remove('bw'));
+  for (const w of el.querySelectorAll('span')) if (i >= +w.dataset.a && i < +w.dataset.b) { w.classList.add('bw'); break; }
+}
 function sayNext() {
   if (PL.state !== 'play') return;
   if (PL.n >= PL.parts.length) { stopSpeak(); return; }
   const g = PL.gen, v = curVoice(), part = PL.parts[PL.n], u = new SpeechSynthesisUtterance(part.t);
-  oznaci(part.el);
+  oznaci(part.el); trak(part.t);
+  u.onboundary = e => { if (g === PL.gen && (e.name === 'word' || e.name === undefined)) trakBeseda(e.charIndex); };
   u.lang = v ? v.lang : 'sl-SI'; if (v) u.voice = v; u.rate = curRate() * (v && isNat(v) ? 1 : .9);
   u.onend = () => { if (g !== PL.gen || PL.state !== 'play') return; PL.n++; plUI(); sayNext(); };
   u.onerror = e => { if (g !== PL.gen || /interrupt|cancel/.test(e.error)) return; PL.n++; sayNext(); };
@@ -99,7 +113,7 @@ function plPlay() {
   setTimeout(sayNext, 60);
 }
 function plPause() { logListen(); PL.state = 'pause'; PL.gen++; if (synth) synth.cancel(); plUI(); }
-function stopSpeak() { logListen(); oznaci(null); PL.state = 'stop'; PL.gen++; if (synth) synth.cancel(); PL.n = 0; plUI(); PL.parts = []; PL.btn = null; PL.label = null; }
+function stopSpeak() { logListen(); oznaci(null); trak(null); PL.state = 'stop'; PL.gen++; if (synth) synth.cancel(); PL.n = 0; plUI(); PL.parts = []; PL.btn = null; PL.label = null; }
 function speak(text, btn, label) {
   if (PL.btn === btn && PL.state !== 'stop') { PL.state === 'play' ? plPause() : plPlay(); return; }
   stopSpeak();
@@ -115,7 +129,7 @@ function fillVoices() {
 }
 if (synth) { synth.getVoices(); synth.addEventListener ? synth.addEventListener('voiceschanged', fillVoices) : (synth.onvoiceschanged = fillVoices); }
 /* Nastavitve branja: zberi in uporabi (za shranjevanje v račun). */
-const NKEYS = { glas: VKEY, hitrost: RKEY, tema: 'ucilnica-tema', razmik: 'ucilnica-razmik', velikost: 'ucilnica-velikost' };
+const NKEYS = { glas: VKEY, hitrost: RKEY, tema: 'ucilnica-tema', razmik: 'ucilnica-razmik', velikost: 'ucilnica-velikost', koraki: 'ucilnica-koraki' };
 function zberiNastavitve() { const o = {}; for (const k in NKEYS) { const v = getLS(NKEYS[k]); if (v) o[k] = String(v).slice(0, 120); } return o; }
 function uporabiNastavitve(n) {
   if (!n || typeof n !== 'object') return;
@@ -324,25 +338,114 @@ function subject(p) {
   if (r) r.addEventListener('input', () => { const i = +r.value; $('#tls').innerHTML = tlSvg(p, i); $('#tln').textContent = E[i][0]; $('#tlf').textContent = E[i][1] + ' · ' + E[i][2]; });
 }
 
+/* Cilji poglavja: iz naslovov razdelkov (ali c.cilji). */
+function cilji(c) {
+  const h = c.cilji || [...c.body.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map(m => m[1].replace(/<[^>]+>/g, '').trim()).slice(0, 5);
+  if (!h.length) return '';
+  return `<div class="cilji"><div class="qtop"><h3>Kaj se boš naučila</h3>${SAY('Kaj se boš naučila. ' + h.join('. '))}</div><ul>${h.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+
+/* Način po korakih: poglavje po razdelkih, po vsakem hitro preverjanje, po vsakih dveh predlog za odmor. */
+const KKEY = 'ucilnica-koraki';
+function poKorakih(p, c) {
+  const art = $('#txt'), konec = $('#konec'), short = art.querySelector('.short');
+  const kids = [...art.children].filter(el => el !== short && !el.classList.contains('cilji'));
+  const deli = []; let cur = null;
+  kids.forEach(el => { if (el.tagName === 'H2' || !cur) { cur = document.createElement('section'); cur.className = 'del'; art.insertBefore(cur, el); deli.push(cur); } cur.appendChild(el); });
+  if (getLS(KKEY) === 'vse' || deli.length < 2) return;
+  let k = 0;
+  short.hidden = true; konec.hidden = true;
+  const box = document.createElement('div'); box.className = 'korak';
+  const naprej = () => {
+    if (k === deli.length - 1) {
+      box.remove(); short.hidden = false; konec.hidden = false; stopSpeak();
+      short.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
+    }
+    k++;
+    if (k % 2 === 0) {
+      stopSpeak(); let sek = 60, tm = null;
+      box.innerHTML = `<div class="kprog">Prebrala si že ${k} od ${deli.length} delov</div><p><b>Odlično! Si za kratek odmor?</b> Vstani, pretegni se in popij malo vode.</p><div class="row"><button id="k-odmor">Odmor 1 minuta</button><button class="btn2" id="k-dalje">Nadaljuj brez odmora</button></div><div class="fb" id="k-cas" aria-live="polite"></div>`;
+      $('#k-dalje').addEventListener('click', () => { clearInterval(tm); pokazi(); });
+      $('#k-odmor').addEventListener('click', e => { e.target.disabled = true; tm = setInterval(() => { sek--; $('#k-cas').textContent = sek > 0 ? `Odmor: še ${sek} sekund` : 'Odmor je končan. Gremo naprej!'; if (sek <= 0) { clearInterval(tm); speak('Odmor je končan. Gremo naprej!', $('#k-dalje')); } }, 1000); $('#k-cas').textContent = 'Odmor: še 60 sekund'; });
+      return;
+    }
+    pokazi();
+  };
+  const pokazi = () => {
+    deli.forEach((d, j) => d.hidden = j > k);
+    deli[k].after(box);
+    const zadnji = k === deli.length - 1, pj = pojmiIz(p, deli[k].innerHTML);
+    const e = pj.length ? pj[Math.floor(Math.random() * pj.length)] : null, drug = e ? shuffle((p.slovar || []).filter(x => x !== e))[0] : null;
+    const op = e && drug ? shuffle([[e[2], 1], [drug[2], 0]]) : [];
+    box.innerHTML = `<div class="kprog">Del ${k + 1} od ${deli.length}</div>` +
+      (op.length ? `<div class="kq"><div class="qtop"><b>Hitro preverjanje: kaj pomeni »${esc(e[1])}«?</b>${SAY('Hitro preverjanje. Kaj pomeni ' + e[1] + '? Prva možnost: ' + op[0][0] + ' Druga možnost: ' + op[1][0])}</div>
+       <div class="opts">${op.map((o, j) => `<button data-ok="${o[1]}">${j ? 'B' : 'A'}: ${esc(o[0])}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>` : '') +
+      `<div class="row"><button class="knaprej" ${op.length ? 'disabled' : ''}>${zadnji ? 'Končaj poglavje' : 'Naprej na del ' + (k + 2)}</button></div>`;
+    box.querySelectorAll('[data-ok]').forEach(bt => bt.addEventListener('click', () => {
+      const ok = bt.dataset.ok === '1'; box.querySelectorAll('[data-ok]').forEach(x => { x.disabled = true; if (x.dataset.ok === '1') x.classList.add('ok'); });
+      if (!ok) bt.classList.add('no');
+      box.querySelector('.fb').textContent = ok ? 'Pravilno!' : 'Ni čisto prav. Pravilni odgovor je označen z zeleno.';
+      box.querySelector('.knaprej').disabled = false;
+      speak(ok ? 'Pravilno!' : 'Ni čisto prav. Pravilno je: ' + e[2], bt);
+    }));
+    box.querySelector('.knaprej').addEventListener('click', () => { stopSpeak(); naprej(); if (!box.isConnected) return; deli[k].scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  };
+  pokazi();
+}
+
+/* Povej s svojimi besedami: prosto pripovedovanje, stran prešteje omenjene ključne pojme. */
+function razlozi(p, c, btn) {
+  const pj = pojmiIz(p, c.body), out = $('#rz-txt'), rez = $('#rz-rez'), kon = $('#rz-kon');
+  stopSpeak(); rez.innerHTML = '';
+  const rec = new SR(); rec.lang = 'sl-SI'; rec.continuous = true; rec.interimResults = true;
+  let koncno = '', stop = null;
+  btn.disabled = true; kon.hidden = false; out.textContent = 'Poslušam … pripoveduj.';
+  rec.onresult = ev => { let vmes = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { if (ev.results[i].isFinal) koncno += ev.results[i][0].transcript + ' '; else vmes += ev.results[i][0].transcript; } out.textContent = (koncno + vmes).trim() || 'Poslušam …'; };
+  rec.onerror = ev => { out.textContent = ev.error === 'not-allowed' ? 'Dovoli uporabo mikrofona v brskalniku in poskusi znova.' : ev.error === 'no-speech' ? 'Nič nisem slišal. Poskusi znova.' : 'Poslušanje ni uspelo. Poskusi znova.'; };
+  rec.onend = () => {
+    clearTimeout(stop); btn.disabled = false; kon.hidden = true;
+    const t = izgovor(koncno).toLowerCase(); if (!t.trim()) return;
+    const ima = pj.filter(e => t.includes(e[0])), manj = pj.filter(e => !ima.includes(e)), r = pj.length ? ima.length / pj.length : 0;
+    const msg = r >= .6 ? 'Odlično razloženo!' : r >= .3 ? 'Dobro! Lahko bi dodala še kakšen pojem.' : 'Lep začetek. Pomagaj si z miselnim vzorcem in poskusi še enkrat.';
+    rez.innerHTML = `<p><b>${msg}</b> Omenila si ${ima.length} od ${pj.length} pomembnih pojmov.</p>
+      ${ima.length ? `<div class="mv-k" style="--b:#5fc27a">${ima.map(e => `<span>✓ ${esc(e[1])}</span>`).join('')}</div>` : ''}
+      ${manj.length ? `<p style="margin-top:10px">Lahko bi omenila še:</p><dl class="slov-l">${manj.slice(0, 6).map(e => `<div><dt>${esc(e[1])}</dt><dd>${esc(e[2])}</dd>${SAY(e[1] + '. ' + e[2])}</div>`).join('')}</dl>` : ''}`;
+    speak(msg + ' Omenila si ' + ima.length + ' od ' + pj.length + ' pomembnih pojmov.', btn);
+    R.log({ vrsta: 'glas', predmet: p.id, poglavje: c.id, pravilni: ima.length, vseh: pj.length, napacni: null });
+  };
+  kon.onclick = () => rec.stop();
+  stop = setTimeout(() => rec.stop(), 120000);
+  try { rec.start(); } catch (e) { btn.disabled = false; kon.hidden = true; }
+}
+
 function chapter(p, c) {
   document.title = c.t + ' – ' + p.naslov;
   R.log({ vrsta: 'odprto', predmet: p.id, poglavje: c.id });
-  const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1];
+  const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1], nacin = getLS(KKEY) === 'vse' ? 'vse' : 'koraki', pj = pojmiIz(p, c.body);
   app.innerHTML = `
   <div class="chead"><div class="wrap"><a class="back" href="#${p.id}">← ${p.naslov}: vsa poglavja</a><h1>${c.t}</h1>
-  <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a><button class="btn2" id="say">Preberi na glas</button><a class="btn btn2" href="#${p.id}/${c.id}/kartice">Kartice</a></div></div></div>
-  <div class="wrap"><article id="txt">${c.body}
+  <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a><button class="btn2" id="say">Preberi na glas</button><a class="btn btn2" href="#${p.id}/${c.id}/kartice">Kartice</a>
+   <label class="nacin">Branje <select id="nacin"><option value="koraki"${nacin === 'koraki' ? ' selected' : ''}>po korakih</option><option value="vse"${nacin === 'vse' ? ' selected' : ''}>vse naenkrat</option></select></label></div></div></div>
+  <div class="wrap"><article id="txt">${cilji(c)}${c.body}
   <div class="short"><div class="qtop"><h3>Na kratko</h3>${SAY('Na kratko. ' + c.sh.join(' '))}</div><ul>${c.sh.map(x => `<li>${x}</li>`).join('')}</ul></div></article>
+  <div id="konec">
   ${miselniVzorec(c)}
-  ${(() => { const pj = pojmiIz(p, c.body); return pj.length ? `<details class="slov"><summary><span>Slovarček poglavja (${pj.length} pojmov)</span></summary><dl>${pj.map(e => `<div><dt>${esc(e[1])}</dt><dd>${esc(e[2])}</dd>${SAY(e[1] + '. ' + e[2])}</div>`).join('')}</dl></details>` : ''; })()}
+  ${pj.length ? `<details class="slov"><summary><span>Slovarček poglavja (${pj.length} pojmov)</span></summary><dl>${pj.map(e => `<div><dt>${esc(e[1])}</dt><dd>${esc(e[2])}</dd>${SAY(e[1] + '. ' + e[2])}</div>`).join('')}</dl></details>` : ''}
   <h2>Se spomniš?</h2><p>${SR ? 'Klikni mikrofon in povej odgovor. Ali pa odgovori na glas in klikni, da preveriš.' : 'Najprej odgovori na glas. Potem klikni in preveri.'}</p>
   ${c.re.map((r, i) => `<details><summary><span>${r[0]}</span>${SAY(r[0])}${SR ? `<button class="say mic" type="button" data-mic="${i}" aria-label="Povej odgovor" title="Povej odgovor">${MIC}</button>` : ''}</summary><p><span>${r[1]}</span>${SAY(r[1])}</p></details><div class="glas" id="glas-${i}" aria-live="polite"></div>`).join('')}
+  ${SR && pj.length >= 2 ? `<section class="razlozi"><h2>Povej s svojimi besedami</h2><p>Klikni »Začni govoriti« in povej, kaj si se naučila. Ko končaš, klikni »Končaj«.</p>
+   <div class="row"><button id="rz-zac" type="button">${MIC} Začni govoriti</button><button class="btn2" id="rz-kon" type="button" hidden>Končaj</button></div>
+   <div id="rz-txt" class="rz-txt" aria-live="polite"></div><div id="rz-rez" aria-live="polite"></div></section>` : ''}
   <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a>${nx ? `<a class="btn btn2" href="#${p.id}/${nx.id}">Naslednje poglavje</a>` : `<a class="btn btn2" href="#${p.id}/preizkus">Preizkus znanja</a>`}</div>
+  </div>
   <footer>Napredek se shrani samo v tem brskalniku.</footer></div>`;
   const sb = $('#say'); sb.addEventListener('click', () => speak($('#txt'), sb, 'Preberi na glas'));
+  $('#nacin').addEventListener('change', e => { setLS(KKEY, e.target.value); if (R.shrani) R.shrani(zberiNastavitve()); chapter(p, c); });
   oznaciPojme(p, app);
   app.querySelectorAll('.mic').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); poslusajOdgovor(p, c, +b.dataset.mic, b); }, true));
+  const rz = $('#rz-zac'); if (rz) rz.addEventListener('click', () => razlozi(p, c, rz));
   if (c.init) try { c.init($('#txt')); } catch (e) { console.error(e); }
+  poKorakih(p, c);
 }
 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -350,35 +453,80 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 const uredi = (p, qs) => { const N = new Set(load(p.id)._napake || []); return [...shuffle(qs.filter(q => N.has(q.q))), ...shuffle(qs.filter(q => !N.has(q.q)))]; };
 const prep = (arr, from) => arr.map(x => { const o = shuffle(x.slice(1)); return { q: x[0], o, a: o.indexOf(x[1]), from }; });
 
+/* Ali je odgovor pravilen (za vse vrste vprašanj). */
+const prav = (q, x) => q.type ? !!(x && x.ok) : x === q.a;
+const opisOdg = (q, x) => q.type === 'tf' ? (x && x.c ? 'drži' : 'ne drži') : q.type === 'pari' ? (x ? x.n + ' napačnih povezav' : '') : q.type === 'vrsta' ? (x ? x.cur.join(', ') : '') : q.o[x];
+const opisPrav = q => q.type === 'tf' ? (q.t ? 'drži' : 'ne drži (pravilno: ' + q.pr + ')') : q.type === 'pari' ? 'vse povezave pravilne' : q.type === 'vrsta' ? q.ok.join(', ') : q.o[q.a];
+
+/* Vaje poglavja: izbirna vprašanja + drži/ne drži + poveži pare + razvrsti po vrsti. */
+function sestaviVaje(p, c) {
+  const vse = p.vprasanja[c.id] || [], tf = shuffle(vse).slice(0, Math.min(2, Math.max(0, vse.length - 4)));
+  const out = prep(vse.filter(x => !tf.includes(x)));
+  tf.forEach((x, i) => { const t = i % 2 === 0, odg = t ? x[1] : x[2 + Math.floor(Math.random() * (x.length - 2))]; out.push({ type: 'tf', q: x[0] + ' → ' + odg, t, pr: x[1] }); });
+  const pj = pojmiIz(p, c.body);
+  if (pj.length >= 3) { const s4 = shuffle(pj).slice(0, 4); out.push({ type: 'pari', q: 'Poveži pojme z razlagami.', L: s4.map(e => e[1]), D: shuffle(s4.map(e => e[2])), key: Object.fromEntries(s4.map(e => [e[1], e[2]])) }); }
+  const v = p.vrstni && p.vrstni[c.id]; if (v) out.push({ type: 'vrsta', q: 'Razvrsti po vrsti: ' + v[0], ok: v[1], cur: shuffle(v[1]) });
+  return out;
+}
+
 function quiz(p, key, title, qs, back) {
   document.title = title + ' – ' + p.naslov;
-  const ans = {};
+  const ans = {}, tmp = {};
+  const konec = () => {
+    const g = qs.filter((q, k) => prav(q, ans[k])).length, S = load(p.id);
+    const nap = new Set(S._napake || []); qs.forEach((q, k) => prav(q, ans[k]) ? nap.delete(q.q) : nap.add(q.q)); S._napake = [...nap].slice(-200);
+    if (key === 'preizkus') S.preizkus = Math.max(S.preizkus || 0, g); else { S[key] = Math.max(S[key] || 0, starsOf(g / qs.length)); zapisiPonovitev(S, key, g / qs.length >= .7); }
+    save(p.id, S);
+    R.log({ vrsta: key === 'preizkus' ? 'preizkus' : 'vaje', predmet: p.id, poglavje: key === 'preizkus' ? null : key, pravilni: g, vseh: qs.length,
+      napacni: qs.map((q, k) => prav(q, ans[k]) ? null : { v: q.q, izbrala: opisOdg(q, ans[k]), pravilno: opisPrav(q) }).filter(Boolean) });
+  };
+  const odgovori = (i, x) => { if (ans[i] !== undefined) return; ans[i] = x; if (Object.keys(ans).length === qs.length) konec(); stopSpeak(); const y = window.scrollY; draw(); window.scrollTo(0, y); };
+  const karta = (q, i) => {
+    const x = ans[i], done = x !== undefined, ok = done && prav(q, x);
+    const fb = !done ? '' : ok ? 'Pravilno!' : q.type === 'tf' ? (q.t ? 'Ni pravilno. Trditev drži.' : 'Ni pravilno. Trditev ne drži. Pravilno je: ' + q.pr) : q.type === 'pari' ? 'Povezala si vse, a z ' + x.n + ' napačnimi poskusi. Naslednjič bo šlo bolje!' : 'Ni pravilno. Pravilno je: ' + opisPrav(q);
+    let say, body;
+    if (q.type === 'tf') {
+      say = `Vprašanje ${i + 1}. Ali drži? ${q.q}. ` + (done ? fb : 'Izberi: drži ali ne drži.');
+      body = `<div class="opts tf">${[[true, 'Drži'], [false, 'Ne drži']].map(([v, l]) => `<button data-tf="${v}" ${done ? 'disabled' : ''} class="${done && v === q.t ? 'ok' : done && x.c === v ? 'no' : ''}">${l}</button>`).join('')}</div>`;
+    } else if (q.type === 'pari') {
+      const st = tmp[i] || (tmp[i] = { sel: null, m: {}, n: 0 });
+      say = `Vprašanje ${i + 1}. ${q.q} Pojmi: ${q.L.join(', ')}. Razlage: ${q.D.join(' ')}`;
+      body = `<p class="muted">Klikni pojem, nato njegovo razlago.</p><div class="pari"><div>${q.L.map((l, j) => `<button data-l="${j}" ${done || st.m[l] ? 'disabled' : ''} class="${st.m[l] || done ? 'ok' : st.sel === j ? 'izbran' : ''}">${esc(l)}</button>`).join('')}</div><div>${q.D.map((d, j) => { const used = Object.values(st.m).includes(d) || done; return `<button data-d="${j}" ${used ? 'disabled' : ''} class="${used ? 'ok' : ''}">${esc(d)}</button>`; }).join('')}</div></div>`;
+    } else if (q.type === 'vrsta') {
+      const cur = done ? x.cur : (tmp[i] || (tmp[i] = q.cur.slice()));
+      say = `Vprašanje ${i + 1}. ${q.q}. Zdaj je vrstni red: ${cur.join(', ')}.` + (done ? ' ' + fb : '');
+      body = `<ol class="vrsta">${cur.map((it, j) => `<li class="${done ? (it === q.ok[j] ? 'ok' : 'no') : ''}"><span>${esc(it)}</span>${done ? '' : `<span class="vb"><button class="btn2" data-gor="${j}" aria-label="Premakni gor" ${j === 0 ? 'disabled' : ''}>↑</button><button class="btn2" data-dol="${j}" aria-label="Premakni dol" ${j === cur.length - 1 ? 'disabled' : ''}>↓</button></span>`}</li>`).join('')}</ol>${done ? '' : '<button class="preveri">Preveri vrstni red</button>'}`;
+    } else {
+      say = `Vprašanje ${i + 1}. ${q.q} ` + (done ? fb : 'Možni odgovori: ' + q.o.map((o, k) => 'ABCD'[k] + ': ' + o + '.').join(' '));
+      body = `<div class="opts">${q.o.map((o, j) => `<button data-o="${j}" ${done ? 'disabled' : ''} class="${done && j === q.a ? 'ok' : done && j === x ? 'no' : ''}">${'ABCD'[j]}: ${o}</button>`).join('')}</div>`;
+    }
+    const lbl = q.type === 'tf' ? 'Drži ali ne drži?' : q.type === 'pari' ? 'Poveži pare' : q.type === 'vrsta' ? 'Razvrsti' : '';
+    return `<div class="qc ${done ? (ok ? 'good' : 'bad') : ''}" data-i="${i}"><div class="qtop"><div class="qq">${lbl ? `<span class="tip">${lbl}</span>` : ''}${i + 1}. ${esc(q.q)}${q.from ? `<small>${q.from}</small>` : ''}</div>${SAY(say)}</div>${body}<div class="fb">${fb}</div></div>`;
+  };
   const draw = () => {
-    const n = Object.keys(ans).length, good = qs.filter((q, i) => ans[i] === q.a).length, end = n === qs.length, st = starsOf(good / qs.length);
+    const n = Object.keys(ans).length, good = qs.filter((q, i) => prav(q, ans[i])).length, end = n === qs.length, st = starsOf(good / qs.length);
     app.innerHTML = `
-    <div class="chead"><div class="wrap"><a class="back" href="${back.href}">← ${back.t}</a><h1>${title}</h1><p>Izberi pravilen odgovor. Odgovorjenih: ${n} od ${qs.length}.</p></div></div>
-    <div class="wrap"><div class="qs">${qs.map((q, i) => {
-      const a = ans[i], done = a !== undefined;
-      const sayTxt = `Vprašanje ${i + 1}. ${q.q} ` + (done ? (a === q.a ? 'Pravilno! Odgovor je: ' + q.o[q.a] + '.' : 'Ni pravilno. Pravilno je: ' + q.o[q.a] + '.') : 'Možni odgovori: ' + q.o.map((o, k) => 'ABCD'[k] + ': ' + o + '.').join(' '));
-      return `<div class="qc ${done ? (a === q.a ? 'good' : 'bad') : ''}"><div class="qtop"><div class="qq">${i + 1}. ${q.q}${q.from ? `<small>${q.from}</small>` : ''}</div>${SAY(sayTxt)}</div>
-      <div class="opts">${q.o.map((o, j) => `<button data-q="${i}" data-o="${j}" ${done ? 'disabled' : ''} class="${done && j === q.a ? 'ok' : done && j === a ? 'no' : ''}">${'ABCD'[j]}: ${o}</button>`).join('')}</div>
-      <div class="fb">${done ? (a === q.a ? 'Pravilno!' : 'Ni pravilno. Pravilno je: ' + q.o[q.a]) : ''}</div></div>`;
-    }).join('')}</div>
+    <div class="chead"><div class="wrap"><a class="back" href="${back.href}">← ${back.t}</a><h1>${title}</h1><p>Odgovorjenih: ${n} od ${qs.length}.</p></div></div>
+    <div class="wrap"><div class="qs">${qs.map(karta).join('')}</div>
     ${end ? `<div class="res"><div class="big">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div><h2 style="margin:8px 0">${good} od ${qs.length} pravilnih</h2><p>${good === qs.length ? 'Odlično, vse pravilno!' : good / qs.length >= .7 ? 'Zelo dobro!' : 'Še enkrat preberi poglavje in poskusi znova.'}</p></div>` : ''}
     <div class="row"><button class="btn2" id="again">Reši znova</button><a class="btn" href="${back.href}">${back.t}</a>${back.next ? `<a class="btn btn2" href="${back.next}">Naslednje poglavje</a>` : ''}</div>
     <footer>Napredek se shrani samo v tem brskalniku.</footer></div>`;
-    app.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => {
-      const i = +b.dataset.q; if (ans[i] !== undefined) return; ans[i] = +b.dataset.o;
-      if (Object.keys(ans).length === qs.length) {
-        const g = qs.filter((q, k) => ans[k] === q.a).length, S = load(p.id);
-        const nap = new Set(S._napake || []); qs.forEach((q, k) => ans[k] === q.a ? nap.delete(q.q) : nap.add(q.q)); S._napake = [...nap].slice(-200);
-        if (key === 'preizkus') S.preizkus = Math.max(S.preizkus || 0, g); else { S[key] = Math.max(S[key] || 0, starsOf(g / qs.length)); zapisiPonovitev(S, key, g / qs.length >= .7); }
-        save(p.id, S);
-        R.log({ vrsta: key === 'preizkus' ? 'preizkus' : 'vaje', predmet: p.id, poglavje: key === 'preizkus' ? null : key, pravilni: g, vseh: qs.length,
-          napacni: qs.map((q, k) => ans[k] === q.a ? null : { v: q.q, izbrala: q.o[ans[k]], pravilno: q.o[q.a] }).filter(Boolean) });
-      }
-      stopSpeak(); const y = window.scrollY; draw(); window.scrollTo(0, y);
-    }));
+    app.querySelectorAll('.qc').forEach(card => {
+      const i = +card.dataset.i, q = qs[i];
+      card.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => odgovori(i, +b.dataset.o)));
+      card.querySelectorAll('[data-tf]').forEach(b => b.addEventListener('click', () => { const c = b.dataset.tf === 'true'; odgovori(i, { ok: c === q.t, c }); }));
+      card.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { tmp[i].sel = +b.dataset.l; draw(); }));
+      card.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+        const st = tmp[i]; if (st.sel == null) return; const l = q.L[st.sel], d = q.D[+b.dataset.d];
+        if (q.key[l] === d) { st.m[l] = d; st.sel = null; if (Object.keys(st.m).length === q.L.length) return odgovori(i, { ok: st.n === 0, n: st.n }); }
+        else { st.n++; b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 700); return; }
+        const y = window.scrollY; draw(); window.scrollTo(0, y);
+      }));
+      const mv = (j, d) => { const cur = tmp[i]; [cur[j], cur[j + d]] = [cur[j + d], cur[j]]; const y = window.scrollY; draw(); window.scrollTo(0, y); };
+      card.querySelectorAll('[data-gor]').forEach(b => b.addEventListener('click', () => mv(+b.dataset.gor, -1)));
+      card.querySelectorAll('[data-dol]').forEach(b => b.addEventListener('click', () => mv(+b.dataset.dol, 1)));
+      const pv = card.querySelector('.preveri'); if (pv) pv.addEventListener('click', () => { const cur = tmp[i]; odgovori(i, { ok: cur.every((it, j) => it === q.ok[j]), cur: cur.slice() }); });
+    });
     $('#again').addEventListener('click', () => { stopSpeak(); route(); });
   };
   draw();
@@ -401,7 +549,7 @@ function route() {
     const c = p.poglavja.find(c => c.id === cid);
     if (!c) subject(p);
     else if (extra === 'kartice') kartice(p, c);
-    else if (extra === 'vaje') { const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1]; quiz(p, c.id, 'Vaje: ' + c.t, uredi(p, prep(p.vprasanja[c.id] || [])), { href: '#' + p.id + '/' + c.id, t: 'Nazaj na poglavje', next: nx && '#' + p.id + '/' + nx.id }); }
+    else if (extra === 'vaje') { const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1]; quiz(p, c.id, 'Vaje: ' + c.t, uredi(p, sestaviVaje(p, c)), { href: '#' + p.id + '/' + c.id, t: 'Nazaj na poglavje', next: nx && '#' + p.id + '/' + nx.id }); }
     else chapter(p, c);
   }
   window.scrollTo(0, 0);

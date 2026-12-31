@@ -231,3 +231,47 @@ th{color:var(--mute);font-weight:600;font-size:14px}
 .mic.on{background:var(--red);color:#fff}
 .glas{font-size:15px;min-height:0;margin:2px 0 6px;color:var(--mute)}
 .glas b{color:var(--ink)}
+
+/* bralni trak */
+.trak{max-width:1100px;margin:0 auto 8px;font-size:calc(24px * var(--vel,1));line-height:1.5;font-weight:600;padding:8px 12px;border-radius:10px;background:#152536;color:#eef2f7}
+.trak .bw{background:var(--yel);color:#1c1a08;border-radius:4px;padding:0 2px}
+[data-svetlo] .trak{background:#fffdf6;color:#1f1f1f;border:1px solid var(--line)}
+@media(max-width:560px){.trak{font-size:calc(20px * var(--vel,1))}}
+body:has(#trak:not([hidden])){padding-bottom:240px}
+
+/* nove vrste vaj */
+.tip{display:inline-block;font-size:13px;font-weight:700;background:var(--blue);color:#0f1620;border-radius:999px;padding:1px 10px;margin-right:8px;vertical-align:middle}
+.opts.tf{grid-template-columns:1fr 1fr}
+.pari{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.pari>div{display:grid;gap:8px;align-content:start}
+.pari button{background:#1f2c3b;color:var(--ink);border:1px solid #33445a;justify-content:flex-start;text-align:left;font-weight:600;min-height:48px}
+.pari button.izbran{border:3px solid var(--yel)}
+.pari button.ok{background:#1f4a2c;border-color:var(--ok)}
+.pari button.no{background:#4d2520;border-color:var(--red)}
+@media(max-width:560px){.pari{grid-template-columns:minmax(0,1fr)}}
+.vrsta{list-style:decimal;padding-inline-start:1.6em;display:grid;gap:8px;margin:8px 0}
+.vrsta li{background:#1f2c3b;border:1px solid #33445a;border-radius:10px;padding:6px 8px 6px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0}
+.vrsta li.ok{border-color:var(--ok)}.vrsta li.no{border-color:var(--red)}
+.vb{display:flex;gap:6px}.vb button{min-width:44px;justify-content:center;padding:6px 10px}
+.preveri{margin-top:6px}
+[data-svetlo] .pari button,[data-svetlo] .vrsta li{background:#fffdf6;color:var(--ink);border-color:#cbbf9f}
+[data-svetlo] .pari button.ok{background:#d6efd9}[data-svetlo] .pari button.no{background:#f6d9d3}
+[data-svetlo] .tip{color:#fff}
+
+/* cilji, koraki, razloži */
+.cilji{background:var(--card);border-left:6px solid var(--blue);border-radius:12px;padding:10px 16px;margin:24px 0 4px}
+.cilji h3{margin:4px 0}
+.del[hidden]{display:none}
+.korak{background:var(--card);border-radius:14px;padding:14px 16px;margin:26px 0;border:2px dashed var(--yel)}
+.kprog{font-size:14px;color:var(--mute);font-weight:600}
+.kq{margin-top:8px}
+.kq .opts{margin-top:10px}
+.nacin{display:flex;gap:6px;align-items:center;font-size:14px;color:#dce4ef}
+.nacin select{font:inherit;font-size:16px;padding:6px 8px;min-height:44px;border-radius:8px;background:#1a2533;color:var(--ink);border:1px solid #3a4a5e}
+[data-svetlo] .nacin{color:#3d3a33}[data-svetlo] .nacin select{background:#fffdf6;color:var(--ink);border-color:#cbbf9f}
+.razlozi{margin-top:28px;background:var(--card);border-radius:14px;padding:4px 16px 16px}
+.razlozi #rz-zac svg{width:20px;height:20px;fill:currentColor}
+.rz-txt{margin-top:10px;font-size:17px;color:var(--mute);min-height:1.4em}
+.slov-l div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.slov-l dt{font-weight:700;color:var(--blue)}.slov-l dd{margin:0}.slov-l .say{grid-row:1 / span 2;grid-column:2;align-self:center}
+#konec[hidden]{display:none}

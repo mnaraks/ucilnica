@@ -23,6 +23,15 @@ U.predmet({
 id:'zgodovina', naslov:'Zgodovina',
 opis:'Od zgodovinskih virov in prazgodovine do antične Grčije in Rima.',
 ikona: IK.civilizacije, ikone: IK, preizkus:14,
+vrstni:{
+// [kaj razvrščamo, [pravilni vrstni red]]
+prazgodovina:['dobe, od najstarejše', ['Starejša kamena doba','Srednja kamena doba','Mlajša kamena doba','Bakrena doba','Bronasta doba','Železna doba']],
+civilizacije:['razvoj pisave', ['Slikovna pisava (hieroglifi)','Zlogovna klinopisna pisava','Abeceda (črkopis)']],
+grcija:['bitke grško-perzijskih vojn', ['Maraton','Termopile','Salamina']],
+kultura:['dogodke po času', ['Prve olimpijske igre','Filip II. si podredi Grčijo','Aleksander pride do reke Ind','Helenizem']],
+rim:['oblike vladanja v Rimu', ['Kraljevina','Republika','Cesarstvo']]
+},
+
 slovar:[
 // [začetek besede za prepoznavo, pojem, kratka razlaga]
 ['zgodovina','Zgodovina','Veda o preteklosti ljudi.'],

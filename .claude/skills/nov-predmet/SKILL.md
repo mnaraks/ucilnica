@@ -24,6 +24,8 @@ Učilnica je statična spletna stran. Vsebina mora biti **lahko berljiva in prim
    - `sh`: 3 kratke točke »Na kratko«. `re`: 3 vprašanja »Se spomniš?« z odgovorom.
    - `vprasanja[poglavje]`: 6–8 vprašanj `[vprašanje, PRAVILEN, napačen, napačen, napačen]`. Napačni odgovori naj bodo verjetni, vsi približno enako dolgi.
    - `slovar`: za VSAKO ključno besedo `<span class="k">` v poglavjih en vnos `[začetek besede z malimi črkami, Pojem, kratka razlaga v enem ali dveh preprostih stavkih]`. Začetek besede (npr. `'demokrac'`) mora ujemati vse sklone v besedilu. Iz slovarja nastanejo klikljive razlage, slovarček poglavja in kartice.
+   - `vrstni` (neobvezno, priporočeno): `{ idPoglavja: ['kaj razvrščamo', [pravilni vrstni red 3–6 kratkih postavk]] }` za poglavja z zaporedjem (obdobja, koraki, postopki). Iz tega nastane vaja »Razvrsti«.
+   - Vaje »Drži / ne drži« in »Poveži pare« nastanejo same iz `vprasanja` in `slovar`. Cilji »Kaj se boš naučila« in način po korakih nastanejo iz `<h2>`; po želji `cilji: [...]` v poglavju.
    - Miselni vzorec nastane sam iz `<h2>` naslovov in ključnih besed, zato naj ima vsako poglavje 3–7 `<h2>` razdelkov.
    - `re` (Se spomniš?) naj ima kratke odgovore (1–5 besed), ker jih Nala lahko pove z glasom in jih stran primerja.
    - Okrajšave, ki jih glas ne zna prebrati, dodaj v `IZG` v `app.js`.

@@ -97,6 +97,13 @@ U.predmet({
 id:'geografija', naslov:'Geografija',
 opis:'Pokrajina, ovoji Zemlje, orientacija, koordinate in zemljevid.',
 ikona: IK.razgledanost, ikone: IK, preizkus:14,
+vrstni:{
+// [kaj razvrščamo, [pravilni vrstni red]]
+orientacija:['korake merjenja azimuta', ['Stojiš na stojišču','Pogledaš proti severu','Meriš v smeri urinega kazalca','Zapišeš kot v stopinjah']],
+koordinate:['od ekvatorja proti severu', ['Ekvator (0°)','30° s.g.š.','60° s.g.š.','Severni pol (90°)']],
+zemljevid:['kako nastane zemljevid', ['Sateliti zbirajo podatke','Podatke obdelajo','Nastane zemljevid']]
+},
+
 slovar:[
 // [začetek besede za prepoznavo, pojem, kratka razlaga]
 ['grščin','Grščina','Jezik starih in današnjih Grkov.'],
