@@ -296,7 +296,7 @@ body:has(#trak:not([hidden])){padding-bottom:240px}
 /* tuji jezik: nemško besedilo, besede s spolom (barve: der modra, die rdeča, das zelena) */
 [lang="de"]{font-weight:600}
 .g-der{--g:var(--der)}.g-die{--g:var(--die)}.g-das{--g:var(--das)}
-.spoli b{color:var(--g)}
+.spoli b,b.g-der,b.g-die,b.g-das{color:var(--g)}
 .bes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin:12px 0 20px}
 .be{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--g,var(--line));border-radius:12px;padding:10px 12px}
 .be .em{grid-row:1 / span 2;font-size:30px;line-height:1}

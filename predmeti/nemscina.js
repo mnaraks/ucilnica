@@ -18,12 +18,14 @@ mogen:`<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#f7dccb"/><pa
 abeceda:`<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#fdf0d6"/>${TXT(32, 29, 17, 'A B C')}</svg>`,
 poklici:`<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#e3e8f2"/><rect x="16" y="15" width="32" height="22" rx="3" fill="#7a5230"/><path d="M26 15v-4h12v4" stroke="#7a5230" stroke-width="3" fill="none"/><rect x="16" y="23" width="32" height="3" fill="#5e3e22"/></svg>`,
 stevila:`<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#f6e7b8"/><g font-family="Lexend,Arial,sans-serif" font-weight="700" text-anchor="middle"><text x="16" y="30" font-size="18" fill="#2f63ad">1</text><text x="32" y="30" font-size="18" fill="#a24a28">2</text><text x="48" y="30" font-size="18" fill="#3f7d33">3</text></g></svg>`,
+stvari:`<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#dfeefa"/><rect x="14" y="14" width="18" height="22" rx="2" fill="#2f63ad"/><rect x="36" y="10" width="5" height="26" rx="2" fill="#e8b923"/><path d="M36 10l2.5-5 2.5 5z" fill="#3a2a1a"/><rect x="45" y="16" width="10" height="20" rx="2" fill="#3a3a3a"/></svg>`,
+kein:`<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#f7dccb"/><rect x="12" y="8" width="40" height="22" rx="2" fill="#2f6a3a"/><path d="M18 36h28" stroke="#7a5230" stroke-width="4"/><path d="M24 14l16 10M40 14L24 24" stroke="#fff" stroke-width="3"/></svg>`,
 mnozina:`<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#e6f0dc"/>${TXT(22, 31, 20, '?')}<circle cx="40" cy="18" r="5" fill="#2f63ad"/><circle cx="50" cy="18" r="5" fill="#a24a28"/><path d="M33 34a7 7 0 0 1 14 0M43 34a7 7 0 0 1 14 0" fill="#7a8a6a"/></svg>`
 };
 
 U.predmet({
 id:'nemscina', naslov:'Nemščina', jezik:'de',
-opis:'Po učbeniku Panorama A1.1: Deutsch global, 1. Willkommen!, 2. Name, Adresse, Beruf.',
+opis:'Po učbeniku Panorama A1.1: Deutsch global, 1. Willkommen!, 2. Name, Adresse, Beruf, 3. Was ist das?',
 ikona: IK.nemscina, ikone: IK, preizkus:14,
 vrstni:{
 abeceda:['črke po abecedi', ['C','F','J','P','V','Z']],
@@ -322,7 +324,94 @@ besede:[['wir','mi'],['ihr','vi (več prijateljev)'],['sie','oni, one'],['sprech
  ['die Frage','vprašanje','die Fragen','❓'],['die Antwort','odgovor','die Antworten','💬'],['die Sprache','jezik','die Sprachen','🗣️']],
 stavki:[['Kommst du aus Slowenien?','Ali prihajaš iz Slovenije?'],['Wir wohnen in Wien.','Živimo na Dunaju.'],['Sprechen Sie Englisch?','Ali govorite angleško?'],['Ihr seid Schüler.','Vi ste učenci.']],
 sh:['Množina: ⟦wir kommen, ihr kommt, sie kommen⟧.','⟦sein⟧: ⟦wir sind, ihr seid, sie sind⟧.','Vprašanje da/ne: glagol na 1. mestu, na primer ⟦Kommst du aus Slowenien?⟧'],
-re:[['Vprašaj: Ali prihajaš iz Slovenije?','Kommst du aus Slowenien'],['Povej: Živimo v Ljubljani.','Wir wohnen in Ljubljana'],['Vprašaj gospo: Ali govorite angleško?','Sprechen Sie Englisch'],['Odgovori: Da, rada imam pico.','Ja ich mag Pizza']]}
+re:[['Vprašaj: Ali prihajaš iz Slovenije?','Kommst du aus Slowenien'],['Povej: Živimo v Ljubljani.','Wir wohnen in Ljubljana'],['Vprašaj gospo: Ali govorite angleško?','Sprechen Sie Englisch'],['Odgovori: Da, rada imam pico.','Ja ich mag Pizza']]},
+
+/* ---------- 3 Was ist das? ---------- */
+{id:'stvari',t:'3 Was ist das? Stvari in členi',s:'Was ist das?, der/die/das, ein/eine, er/sie/es',body:`
+<p>Najprej poslušaj, kako vprašamo, kaj je to, in kako odgovorimo. Pazi na barvo člena: modra je ${de('der')}, rdeča ${de('die')}, zelena ${de('das')}.</p>
+<h2>Kaj je to?</h2>
+<ul>
+${DS('Was ist das?','Kaj je to?')}
+${DS('Das ist ein Kugelschreiber.','To je kemični svinčnik.')}
+${DS('Das ist eine Tasche.','To je torba.')}
+${DS('Das ist ein Handy.','To je mobilni telefon.')}
+${DS('Wie heißt das auf Deutsch?','Kako se to reče po nemško?')}
+</ul>
+<p>Za ljudi vprašamo ${de('Wer ist das?')} (Kdo je to?), za stvari ${de('Was ist das?')} (Kaj je to?).</p>
+<h2>Določni člen: der, die, das</h2>
+<p>Vsak samostalnik ima svoj člen. Najbolje si ga zapomniš skupaj z besedo in barvo:</p>
+<ul>
+<li>${de('<b class="g-der">der</b> Bleistift')} – svinčnik</li>
+<li>${de('<b class="g-die">die</b> Uhr')} – ura</li>
+<li>${de('<b class="g-das">das</b> Heft')} – zvezek</li>
+</ul>
+<h2>Nedoločni člen: ein, eine</h2>
+<p>Ko o stvari govorimo prvič, rečemo ${de('ein')} ali ${de('eine')}:</p>
+<ul>
+<li>${de('der')} postane ${de('ein')}: ${de('ein Bleistift')}</li>
+<li>${de('das')} postane ${de('ein')}: ${de('ein Heft')}</li>
+<li>${de('die')} postane ${de('eine')}: ${de('eine Uhr')}</li>
+</ul>
+<p>Zapomni si: samo pri ${de('die')} je na koncu e: ${de('eine')}.</p>
+<h2>Er, sie, es</h2>
+<p>Namesto samostalnika lahko rečemo ${de('er, sie')} ali ${de('es')}. Barva ostane ista:</p>
+<ul>
+${DS('Der Computer ist neu. Er ist teuer.','Računalnik je nov. Drag je.')}
+${DS('Die Lampe ist schön. Sie ist praktisch.','Svetilka je lepa. Praktična je.')}
+${DS('Das Handy ist alt. Es ist klein.','Telefon je star. Majhen je.')}
+</ul>
+<h2>Kakšno je?</h2>
+<ul>
+${DS('neu – alt','nov – star')}
+${DS('groß – klein','velik – majhen')}
+${DS('teuer – billig','drag – poceni')}
+${DS('schön – praktisch','lep – praktičen')}
+</ul>`,
+besede:[['der Kugelschreiber','kemični svinčnik','die Kugelschreiber','🖊️'],['der Bleistift','svinčnik','die Bleistifte','✏️'],['der Computer','računalnik','die Computer','💻'],['der Schlüssel','ključ','die Schlüssel','🔑'],
+ ['die Tasche','torba','die Taschen','👜'],['die Uhr','ura','die Uhren','⌚'],['die Lampe','svetilka','die Lampen','💡'],['die Brille','očala','die Brillen','👓'],
+ ['das Handy','mobilni telefon','die Handys','📱'],['das Heft','zvezek','die Hefte','📒'],['das Wörterbuch','slovar','die Wörterbücher','📖'],
+ ['neu','nov'],['alt','star'],['groß','velik'],['klein','majhen'],['teuer','drag'],['billig','poceni']],
+stavki:[['Was ist das?','Kaj je to?'],['Das ist eine Tasche.','To je torba.'],['Das ist ein Handy.','To je mobilni telefon.'],['Der Computer ist neu.','Računalnik je nov.'],['Wie heißt das auf Deutsch?','Kako se to reče po nemško?']],
+sh:['⟦Was ist das?⟧ za stvari, ⟦Wer ist das?⟧ za ljudi.','⟦der⟧ in ⟦das⟧ postaneta ⟦ein⟧, ⟦die⟧ postane ⟦eine⟧.','Namesto ⟦der⟧ rečemo ⟦er⟧, namesto ⟦die⟧ ⟦sie⟧, namesto ⟦das⟧ ⟦es⟧.'],
+re:[['Vprašaj: Kaj je to?','Was ist das'],['Povej: To je torba.','Das ist eine Tasche'],['Povej: To je mobilni telefon.','Das ist ein Handy'],['Vprašaj: Kako se to reče po nemško?','Wie heißt das auf Deutsch']]},
+
+{id:'kein',t:'3 Was ist das? Kein, množina, učilnica',s:'Nein, das ist kein …, množina, v učilnici',body:`
+<p>Najprej poslušaj, kako rečemo, da nekaj ni. Nato spoznaš množino in stvari v učilnici.</p>
+<h2>To ni …: kein, keine</h2>
+<ul>
+${DS('Ist das ein Bleistift?','Ali je to svinčnik?')}
+${DS('Nein, das ist kein Bleistift. Das ist ein Kugelschreiber.','Ne, to ni svinčnik. To je kemični svinčnik.')}
+${DS('Ist das eine Uhr?','Ali je to ura?')}
+${DS('Nein, das ist keine Uhr. Das ist ein Handy.','Ne, to ni ura. To je mobilni telefon.')}
+</ul>
+<p>${de('kein')} deluje kot ${de('ein')}: ${de('ein')} postane ${de('kein')}, ${de('eine')} postane ${de('keine')}.</p>
+<h2>Množina</h2>
+<p>V množini je člen vedno ${de('die')}. Končnice so različne, zato se množino učiš skupaj z besedo:</p>
+<ul>
+${DS('der Tisch – die Tische','miza – mize (končnica -e)')}
+${DS('die Lampe – die Lampen','svetilka – svetilke (končnica -n)')}
+${DS('die Uhr – die Uhren','ura – ure (končnica -en)')}
+${DS('das Handy – die Handys','telefon – telefoni (končnica -s)')}
+${DS('das Buch – die Bücher','knjiga – knjige (preglas in -er)')}
+${DS('der Stuhl – die Stühle','stol – stoli (preglas in -e)')}
+${DS('das Fenster – die Fenster','okno – okna (brez končnice)')}
+</ul>
+<p>V množini ni ${de('ein')}: ${de('Das sind Stühle.')} Za ne rečemo ${de('keine')}: ${de('Das sind keine Stühle.')}</p>
+<h2>V učilnici</h2>
+<ul>
+${DS('der Tisch, der Stuhl','miza, stol')}
+${DS('die Tafel, die Tür','tabla, vrata')}
+${DS('das Fenster, das Buch','okno, knjiga')}
+${DS('Was ist im Klassenzimmer?','Kaj je v učilnici?')}
+${DS('Im Klassenzimmer sind zwanzig Stühle und eine Tafel.','V učilnici je dvajset stolov in ena tabla.')}
+</ul>`,
+besede:[['der Tisch','miza','die Tische','🪵'],['der Stuhl','stol','die Stühle','🪑'],['der Radiergummi','radirka','die Radiergummis'],
+ ['die Tafel','tabla','die Tafeln','🟩'],['die Tür','vrata','die Türen','🚪'],['die Flasche','steklenica','die Flaschen','🧴'],
+ ['das Fenster','okno','die Fenster','🪟'],['das Klassenzimmer','učilnica','die Klassenzimmer','🏫'],['das Papier','papir','die Papiere','📄'],
+ ['kein','noben, ni'],['keine','nobena, ni'],['nein','ne']],
+stavki:[['Das ist kein Bleistift.','To ni svinčnik.'],['Das ist keine Uhr.','To ni ura.'],['Ist das ein Handy?','Ali je to mobilni telefon?'],['Das sind keine Stühle.','To niso stoli.']],
+sh:['⟦ein⟧ postane ⟦kein⟧, ⟦eine⟧ postane ⟦keine⟧.','V množini je člen vedno ⟦die⟧.','Množino se učiš skupaj z besedo: ⟦der Stuhl – die Stühle⟧.'],
+re:[['Povej: To ni svinčnik.','Das ist kein Bleistift'],['Povej: To ni ura.','Das ist keine Uhr'],['Vprašaj: Ali je to mobilni telefon?','Ist das ein Handy'],['Povej v množini: stoli','die Stühle',['stühle']],['Povej v množini: knjige','die Bücher',['bücher']]]}
 ],
 vprasanja:{
 izgovorjava:[
@@ -379,7 +468,23 @@ mnozina:[
 ['Dopolni: ⟦Ihr … Schüler.⟧','⟦seid⟧','⟦sind⟧','⟦seit⟧','⟦ist⟧'],
 ['Katero je vprašanje da/ne?','⟦Kommst du aus Graz?⟧','⟦Woher kommst du?⟧','⟦Wo wohnst du?⟧','⟦Was magst du?⟧'],
 ['Kje je glagol v vprašanju da/ne?','na 1. mestu','na 2. mestu','na koncu','ga ni'],
-['Kaj pomeni ⟦Sprechen Sie Englisch?⟧','Ali govorite angleško?','Ste iz Anglije?','Se učite angleško?','Imate radi Anglijo?']]
+['Kaj pomeni ⟦Sprechen Sie Englisch?⟧','Ali govorite angleško?','Ste iz Anglije?','Se učite angleško?','Imate radi Anglijo?']],
+stvari:[
+['Kako vprašaš za stvar?','⟦Was ist das?⟧','⟦Wer ist das?⟧','⟦Wie ist das?⟧','⟦Wo ist das?⟧'],
+['Dopolni: ⟦Das ist … Tasche.⟧','⟦eine⟧','⟦ein⟧','⟦der⟧','⟦das⟧'],
+['Dopolni: ⟦Das ist … Handy.⟧','⟦ein⟧','⟦eine⟧','⟦die⟧','⟦der⟧'],
+['Dopolni: ⟦Der Computer ist neu. … ist teuer.⟧','⟦Er⟧','⟦Sie⟧','⟦Es⟧','⟦Das⟧'],
+['Dopolni: ⟦Das Heft ist klein. … ist praktisch.⟧','⟦Es⟧','⟦Er⟧','⟦Sie⟧','⟦Die⟧'],
+['Kaj je nasprotje od ⟦teuer⟧?','⟦billig⟧','⟦neu⟧','⟦groß⟧','⟦schön⟧'],
+['Kaj pomeni ⟦Wie heißt das auf Deutsch?⟧','Kako se to reče po nemško?','Kje je to?','Kdo je to?','Ali govoriš nemško?']],
+kein:[
+['Dopolni: ⟦Nein, das ist … Uhr.⟧','⟦keine⟧','⟦kein⟧','⟦nicht⟧','⟦eine⟧'],
+['Dopolni: ⟦Nein, das ist … Bleistift.⟧','⟦kein⟧','⟦keine⟧','⟦nicht⟧','⟦ein⟧'],
+['Kateri člen imajo vsi samostalniki v množini?','⟦die⟧','⟦der⟧','⟦das⟧','⟦ein⟧'],
+['Kako je množina od ⟦der Stuhl⟧?','⟦die Stühle⟧','⟦die Stuhlen⟧','⟦die Stuhls⟧','⟦der Stühle⟧'],
+['Kako je množina od ⟦das Buch⟧?','⟦die Bücher⟧','⟦die Buchs⟧','⟦die Buchen⟧','⟦das Bücher⟧'],
+['Kaj pomeni ⟦das Fenster⟧?','okno','vrata','tabla','miza'],
+['Kaj pomeni ⟦Das sind keine Stühle⟧?','To niso stoli.','To so stoli.','To ni stol.','Kje so stoli?']]
 }
 });
 }
