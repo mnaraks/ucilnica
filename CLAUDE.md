@@ -18,7 +18,10 @@ Statična spletna stran (GitHub Pages) s šolskimi predmeti za branje, poslušan
 - `.claude/skills/nov-predmet/` – agent za dodajanje predmeta iz PDF-ja.
 
 ## Naslovi (hash)
-`#` Učilnica · `#<predmet>` · `#<predmet>/<poglavje>` · `#<predmet>/<poglavje>/vaje` · `#<predmet>/preizkus`
+`#` Učilnica · `#<predmet>` · `#<predmet>/<poglavje>` · `#<predmet>/<poglavje>/vaje` · `#<predmet>/<poglavje>/kartice` · `#<predmet>/preizkus`
+
+## Učne funkcije (smernice BDA)
+Slovarček (`slovar` v predmetu → klik na ključno besedo), miselni vzorec (samodejno iz `<h2>`), kartice, ponavljanje v presledkih 1/2/4/7/14 dni (`_rep` v localStorage in iz baze), odgovarjanje z glasom (SpeechRecognition, sl-SI), nastavitve branja: ozadje, razmiki, velikost, glas, hitrost.
 
 ## Prijava in napredek
 - Supabase projekt `ehpgvmwrhxebcffdkyxj` (EU). Samostojna registracija je izklopljena; uporabnike doda starš v Supabase → Authentication → Users, nato jih poveže v tabeli `profili` (vloga `ucenec`/`stars`, `stars_id`).

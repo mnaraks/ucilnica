@@ -58,3 +58,7 @@ alter table public.dogodki drop constraint if exists dogodki_predmet_dolzina;
 alter table public.dogodki add constraint dogodki_predmet_dolzina check (length(predmet) <= 60 and (poglavje is null or length(poglavje) <= 60));
 -- Neprijavljeni nimajo nobenih pravic na tabelah.
 revoke all on public.profili, public.dogodki from anon;
+
+-- Nova tipa dogodkov: kartice in odgovor z glasom (2026-12-31).
+alter table public.dogodki drop constraint if exists dogodki_vrsta_check;
+alter table public.dogodki add constraint dogodki_vrsta_check check (vrsta in ('odprto', 'poslusanje', 'vaje', 'preizkus', 'kartice', 'glas'));

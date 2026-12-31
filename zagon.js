@@ -9,7 +9,8 @@
   // Nastavitve branja (ozadje, velikost črk) uporabi takoj, da stran ne utripa.
   try {
     const tema = localStorage.getItem('ucilnica-tema'), vel = localStorage.getItem('ucilnica-velikost');
-    if (tema) document.documentElement.dataset.tema = tema;
+    if (tema) { document.documentElement.dataset.tema = tema; if (tema !== 'temno') document.documentElement.dataset.svetlo = '1'; }
+    const raz = localStorage.getItem('ucilnica-razmik'); if (raz) document.documentElement.dataset.razmik = raz;
     if (vel) document.documentElement.style.setProperty('--vel', vel);
   } catch (e) {}
 

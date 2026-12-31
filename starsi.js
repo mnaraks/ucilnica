@@ -45,8 +45,8 @@ window.Starsi = async (app, P, esc) => {
       const tests = ev.filter(e => e.predmet === pid && e.vrsta === 'preizkus');
       return { pid, rows, tests };
     });
-    const mist = ev.filter(e => (e.vrsta === 'vaje' || e.vrsta === 'preizkus') && Array.isArray(e.napacni) && e.napacni.length).flatMap(e => e.napacni.map(m => ({ ...m, e }))).slice(0, 20);
-    const words = e => e.vrsta === 'odprto' ? 'odprla poglavje' : e.vrsta === 'poslusanje' ? `poslušala ${Math.max(1, min(e.sekunde))} min` : e.vrsta === 'vaje' ? `vaje: ${e.pravilni}/${e.vseh}` : `preizkus: ${e.pravilni}/${e.vseh}`;
+    const mist = ev.filter(e => (e.vrsta === 'vaje' || e.vrsta === 'preizkus' || e.vrsta === 'glas') && Array.isArray(e.napacni) && e.napacni.length).flatMap(e => e.napacni.map(m => ({ ...m, e }))).slice(0, 20);
+    const words = e => e.vrsta === 'kartice' ? `kartice: znala ${e.pravilni}/${e.vseh}` : e.vrsta === 'glas' ? `odgovor z glasom: ${e.pravilni ? 'pravilno' : 'napačno'}` : e.vrsta === 'odprto' ? 'odprla poglavje' : e.vrsta === 'poslusanje' ? `poslušala ${Math.max(1, min(e.sekunde))} min` : e.vrsta === 'vaje' ? `vaje: ${e.pravilni}/${e.vseh}` : `preizkus: ${e.pravilni}/${e.vseh}`;
 
     const sel = otroci.length > 1 ? `<label class="pick">Otrok <select id="st-otrok">${otroci.map(o => `<option value="${esc(o.id)}"${o.id === otrok.id ? ' selected' : ''}>${esc(o.ime)}</option>`).join('')}</select></label>` : '';
     app.innerHTML = `

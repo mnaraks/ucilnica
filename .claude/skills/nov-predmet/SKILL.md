@@ -23,6 +23,10 @@ Učilnica je statična spletna stran. Vsebina mora biti **lahko berljiva in prim
    - `ikone`: inline SVG `viewBox="0 0 64 44"` za vsako poglavje, ploskovne barve, prepoznaven motiv.
    - `sh`: 3 kratke točke »Na kratko«. `re`: 3 vprašanja »Se spomniš?« z odgovorom.
    - `vprasanja[poglavje]`: 6–8 vprašanj `[vprašanje, PRAVILEN, napačen, napačen, napačen]`. Napačni odgovori naj bodo verjetni, vsi približno enako dolgi.
+   - `slovar`: za VSAKO ključno besedo `<span class="k">` v poglavjih en vnos `[začetek besede z malimi črkami, Pojem, kratka razlaga v enem ali dveh preprostih stavkih]`. Začetek besede (npr. `'demokrac'`) mora ujemati vse sklone v besedilu. Iz slovarja nastanejo klikljive razlage, slovarček poglavja in kartice.
+   - Miselni vzorec nastane sam iz `<h2>` naslovov in ključnih besed, zato naj ima vsako poglavje 3–7 `<h2>` razdelkov.
+   - `re` (Se spomniš?) naj ima kratke odgovore (1–5 besed), ker jih Nala lahko pove z glasom in jih stran primerja.
+   - Okrajšave, ki jih glas ne zna prebrati, dodaj v `IZG` v `app.js`.
    - `casovniTrak` samo, kadar ima predmet časovni potek (npr. zgodovina): `[ime, čas, kratko dejstvo, id poglavja]`.
 6. **Dodaj vnos v `predmeti/seznam.js`**: `{ id, naslov, opis, barva }` (svetla barva ozadja kartice).
 7. **Preveri lokalno**: zaženi `node orodja/streznik.js` (http://127.0.0.1:8765) v ozadju, odpri predmet, eno poglavje, vaje in preizkus; preveri, da ni napak v konzoli.

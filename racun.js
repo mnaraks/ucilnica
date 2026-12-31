@@ -59,12 +59,17 @@ const starsOf = r => r >= .9 ? 3 : r >= .7 ? 2 : r > 0 ? 1 : 0;
 R.sync = async () => {
   if (!ON || !R.user) return;
   try {
-    const { data } = await sb.from('dogodki').select('vrsta, predmet, poglavje, pravilni, vseh').eq('user_id', R.user.id).in('vrsta', ['vaje', 'preizkus']).limit(5000);
+    const { data } = await sb.from('dogodki').select('vrsta, predmet, poglavje, pravilni, vseh, created_at').eq('user_id', R.user.id).in('vrsta', ['vaje', 'preizkus', 'kartice']).order('created_at', { ascending: true }).limit(5000);
     const by = {};
     (data || []).forEach(e => {
       const S = by[e.predmet] || (by[e.predmet] = (() => { try { return JSON.parse(localStorage.getItem('ucilnica-' + e.predmet)) || {}; } catch (x) { return {}; } })());
       if (e.vrsta === 'preizkus') S.preizkus = Math.max(S.preizkus || 0, e.pravilni || 0);
-      else if (e.poglavje && e.vseh) S[e.poglavje] = Math.max(S[e.poglavje] || 0, starsOf(e.pravilni / e.vseh));
+      else if (e.poglavje && e.vseh) {
+        if (e.vrsta === 'vaje') S[e.poglavje] = Math.max(S[e.poglavje] || 0, starsOf(e.pravilni / e.vseh));
+        // ponavljanje v presledkih: vzemi novejši zapis (baza ali ta naprava)
+        const rp = S._rep || (S._rep = {}), x = rp[e.poglavje] || { n: 0, t: 0 }, t = new Date(e.created_at).getTime();
+        if (t > x.t) rp[e.poglavje] = { n: e.pravilni / e.vseh >= .7 ? Math.min(x.n + 1, 4) : 0, t };
+      }
     });
     Object.keys(by).forEach(k => { try { localStorage.setItem('ucilnica-' + k, JSON.stringify(by[k])); } catch (x) {} });
   } catch (e) { console.error(e); }

@@ -123,15 +123,118 @@ function initPlayer() {
   const tm = $('#pl-tema'), vl = $('#pl-velikost');
   tm.value = document.documentElement.dataset.tema || 'temno';
   vl.value = getLS('ucilnica-velikost') || '1';
-  tm.addEventListener('change', () => { document.documentElement.dataset.tema = tm.value; setLS('ucilnica-tema', tm.value); });
+  const D = document.documentElement, rz = $('#pl-razmik');
+  tm.addEventListener('change', () => { D.dataset.tema = tm.value; if (tm.value === 'temno') delete D.dataset.svetlo; else D.dataset.svetlo = '1'; setLS('ucilnica-tema', tm.value); });
+  rz.value = D.dataset.razmik || 'obicajni';
+  rz.addEventListener('change', () => { D.dataset.razmik = rz.value; setLS('ucilnica-razmik', rz.value); });
   vl.addEventListener('change', () => { document.documentElement.style.setProperty('--vel', vl.value); setLS('ucilnica-velikost', vl.value); });
   fillVoices(); setTimeout(fillVoices, 500);
 }
-document.addEventListener('click', e => { const b = e.target.closest('.say'); if (!b) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('.say'); if (!b || b.classList.contains('mic')) return; e.preventDefault(); e.stopPropagation(); speak(b.dataset.say, b); }, true);
 
 /* ---------- strani ---------- */
 const DEF_ICON = '<svg viewBox="0 0 64 44"><rect width="64" height="44" fill="#dfeefa"/><rect x="16" y="8" width="32" height="28" rx="3" fill="#fff" stroke="#4a6a8a"/><path d="M22 16h20M22 22h20M22 28h12" stroke="#4a6a8a" stroke-width="2"/></svg>';
 const icon = (p, id) => (p.ikone && p.ikone[id]) || p.ikona || DEF_ICON;
+
+/* ---------- slovarček ---------- */
+const norm = t => String(t).toLowerCase().replace(/\s+/g, ' ').trim();
+function najdiPojem(p, txt) { const t = norm(txt); let best = null; for (const e of (p.slovar || [])) if (t.startsWith(e[0]) && (!best || e[0].length > best[0].length)) best = e; return best; }
+function pojmiIz(p, html) { const tmp = document.createElement('div'); tmp.innerHTML = html; const m = new Map(); tmp.querySelectorAll('.k').forEach(k => { const e = najdiPojem(p, k.textContent); if (e) m.set(e[1], e); }); return [...m.values()]; }
+let POP = null;
+function zapriPojem() { if (POP) { POP.remove(); POP = null; } }
+function pokaziPojem(p, el) {
+  zapriPojem(); const e = p.slovar[+el.dataset.gl]; if (!e) return;
+  POP = document.createElement('div'); POP.className = 'pop'; POP.setAttribute('role', 'dialog'); POP.setAttribute('aria-label', e[1]);
+  POP.innerHTML = `<div class="qtop"><b>${esc(e[1])}</b>${SAY(e[1] + '. ' + e[2])}</div><p>${esc(e[2])}</p><button class="btn2 popx" type="button">Zapri</button>`;
+  document.body.appendChild(POP);
+  const r = el.getBoundingClientRect();
+  POP.style.top = (scrollY + r.bottom + 8) + 'px';
+  POP.style.left = Math.max(8, Math.min(scrollX + r.left, scrollX + innerWidth - POP.offsetWidth - 8)) + 'px';
+  const x = POP.querySelector('.popx'); x.addEventListener('click', () => { zapriPojem(); el.focus(); }); x.focus();
+}
+function oznaciPojme(p, root) {
+  root.querySelectorAll('.k').forEach(el => { const e = najdiPojem(p, el.textContent); if (!e) return; el.classList.add('gl'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.dataset.gl = p.slovar.indexOf(e); el.title = 'Klikni za razlago'; });
+  root.addEventListener('click', ev => { const g = ev.target.closest('.gl'); if (g) pokaziPojem(p, g); });
+  root.addEventListener('keydown', ev => { const g = ev.target.closest('.gl'); if (g && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); pokaziPojem(p, g); } });
+}
+document.addEventListener('click', e => { if (POP && !POP.contains(e.target) && !e.target.closest('.gl')) zapriPojem(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') zapriPojem(); });
+
+/* ---------- ponavljanje v presledkih (1, 2, 4, 7, 14 dni) ---------- */
+const INT = [1, 2, 4, 7, 14];
+function zapisiPonovitev(S, cid, ok) { const r = S._rep || (S._rep = {}); const x = r[cid] || { n: 0, t: 0 }; x.n = ok ? Math.min(x.n + 1, INT.length - 1) : 0; x.t = Date.now(); r[cid] = x; }
+function zaPonoviti() {
+  const out = [], now = Date.now();
+  for (const id in P) { const p = P[id], r = load(id)._rep || {}; p.poglavja.forEach(c => { const x = r[c.id]; if (x && now >= x.t + INT[x.n] * 864e5) out.push({ p, c, dni: Math.floor((now - x.t) / 864e5) }); }); }
+  return out.sort((a, b) => b.dni - a.dni);
+}
+
+/* ---------- miselni vzorec (iz naslovov in ključnih besed poglavja) ---------- */
+const MVB = ['#5b8def', '#e8955f', '#5fc27a', '#c47ad8', '#e0b84a', '#4ab8c4'];
+function miselniVzorec(c) {
+  const tmp = document.createElement('div'); tmp.innerHTML = c.body; const veje = []; let cur = null;
+  for (const el of tmp.children) {
+    if (el.tagName === 'H2') { cur = { t: el.textContent.trim(), k: [] }; veje.push(cur); continue; }
+    if (!cur) continue;
+    el.querySelectorAll('.k, b').forEach(k => { const v = k.textContent.trim(); if (v && v.length < 40 && !cur.k.includes(v) && cur.k.length < 5) cur.k.push(v); });
+  }
+  if (!veje.length) return '';
+  return `<section class="mv"><h2>Miselni vzorec</h2><p>Glavne veje poglavja. Klikni zvočnik in poslušaj vejo.</p>
+   <div class="mv-c">${esc(c.t)}</div>
+   <div class="mv-v">${veje.map((v, i) => `<div class="mv-b" style="--b:${MVB[i % MVB.length]}"><div class="qtop"><b>${esc(v.t)}</b>${SAY(v.t + (v.k.length ? ': ' + v.k.join(', ') : ''))}</div><div class="mv-k">${v.k.map(k => `<span>${esc(k)}</span>`).join('')}</div></div>`).join('')}</div></section>`;
+}
+
+/* ---------- odgovarjanje z glasom ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>';
+const STOPB = new Set('je in na v z s se so da ki ali pa ga jih po za od do iz kot tudi to ta te bi ne a o'.split(' '));
+const besede = t => norm(t).replace(/[^\p{L}\d\s]/gu, ' ').split(' ').filter(w => w && !STOPB.has(w));
+const koren = w => /^\d/.test(w) ? w : w.slice(0, Math.max(3, Math.min(5, w.length - 1)));
+function oceni(alts, odg) { const a = [...new Set(besede(izgovor(odg)).map(koren))]; if (!a.length) return 0; return Math.max(...alts.map(r => { const s = new Set(besede(izgovor(r)).map(koren)); return a.filter(x => s.has(x)).length / a.length; })); }
+function poslusajOdgovor(p, c, i, btn) {
+  const out = $('#glas-' + i), [q, odg] = c.re[i];
+  if (!SR) { out.textContent = 'Ta brskalnik ne zna poslušati. Uporabi Microsoft Edge ali Chrome.'; return; }
+  stopSpeak();
+  const rec = new SR(); rec.lang = 'sl-SI'; rec.interimResults = false; rec.maxAlternatives = 4;
+  btn.classList.add('on'); out.textContent = 'Poslušam … povej odgovor.';
+  rec.onresult = ev => {
+    const alts = [...ev.results[0]].map(a => a.transcript), sc = oceni(alts, odg), ok = sc >= .5;
+    const msg = ok ? 'Pravilno!' : sc >= .25 ? 'Skoraj. Poglej pravilni odgovor.' : 'Ni čisto prav. Poglej pravilni odgovor.';
+    out.innerHTML = `Rekla si: »${esc(alts[0])}«. <b>${msg}</b>`;
+    out.previousElementSibling.open = true;
+    speak(msg + (ok ? '' : ' Pravilno je: ' + odg), btn);
+    R.log({ vrsta: 'glas', predmet: p.id, poglavje: c.id, pravilni: ok ? 1 : 0, vseh: 1, napacni: ok ? null : [{ v: q, izbrala: '(odgovor z glasom)', pravilno: odg }] });
+  };
+  rec.onerror = ev => { out.textContent = ev.error === 'not-allowed' ? 'Dovoli uporabo mikrofona v brskalniku in poskusi znova.' : ev.error === 'no-speech' ? 'Nič nisem slišal. Poskusi znova.' : 'Poslušanje ni uspelo. Poskusi znova.'; };
+  rec.onend = () => btn.classList.remove('on');
+  try { rec.start(); } catch (e) { btn.classList.remove('on'); }
+}
+
+/* ---------- kartice ---------- */
+function kartice(p, c) {
+  document.title = 'Kartice: ' + c.t + ' – ' + p.naslov;
+  const cards = pojmiIz(p, c.body).map(e => ({ f: e[1], b: e[2] })).concat(c.re.map(r => ({ f: r[0], b: r[1] })));
+  let deck = shuffle(cards), i = 0, flip = false, znam = 0; const dvom = new Set();
+  const draw = () => {
+    if (i >= deck.length) {
+      const S = load(p.id); zapisiPonovitev(S, c.id, znam / cards.length >= .7); save(p.id, S);
+      R.log({ vrsta: 'kartice', predmet: p.id, poglavje: c.id, pravilni: znam, vseh: cards.length });
+      app.innerHTML = `<div class="chead"><div class="wrap"><a class="back" href="#${p.id}/${c.id}">← Nazaj na poglavje</a><h1>Kartice: ${esc(c.t)}</h1></div></div>
+      <div class="wrap"><div class="res"><div class="big">${'★'.repeat(starsOf(znam / cards.length))}${'☆'.repeat(3 - starsOf(znam / cards.length))}</div><h2 style="margin:8px 0">Takoj si znala ${znam} od ${cards.length}</h2><p>${znam === cards.length ? 'Odlično!' : 'Kartice, ki jih še nisi znala, si ponovila še enkrat.'}</p></div>
+      <div class="row"><button class="btn2" id="kz">Še enkrat</button><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a></div></div>`;
+      $('#kz').addEventListener('click', () => kartice(p, c)); return;
+    }
+    const k = deck[i], txt = flip ? k.b : k.f;
+    app.innerHTML = `<div class="chead"><div class="wrap"><a class="back" href="#${p.id}/${c.id}">← Nazaj na poglavje</a><h1>Kartice: ${esc(c.t)}</h1><p>Kartica ${i + 1} od ${deck.length}. Preberi ali poslušaj, povej odgovor, nato obrni.</p></div></div>
+    <div class="wrap"><div class="kart ${flip ? 'zadaj' : ''}" id="kart" tabindex="0"><small>${flip ? 'Odgovor' : 'Vprašanje ali pojem'}</small><div class="kt">${esc(txt)}</div><div class="qtop" style="justify-content:flex-end">${SAY(txt)}</div></div>
+    <div class="row">${flip ? '<button id="kda">Znam</button><button class="btn2" id="kne">Še ne</button>' : '<button id="kob">Obrni kartico</button>'}</div></div>`;
+    const nx = ok => { if (ok) { if (!dvom.has(k)) znam++; } else if (!dvom.has(k)) { dvom.add(k); deck.push(k); } i++; flip = false; draw(); };
+    if (flip) { $('#kda').addEventListener('click', () => nx(true)); $('#kne').addEventListener('click', () => nx(false)); }
+    else $('#kob').addEventListener('click', () => { flip = true; draw(); });
+    const sb = app.querySelector('#kart .say'); setTimeout(() => speak(txt, sb), 250);
+  };
+  draw();
+}
 
 function userBar() {
   if (!R.on || !R.user) return '';
@@ -161,6 +264,7 @@ function hub() {
   app.innerHTML = `
   <div class="hub"><div class="wrap wide">${userBar()}<h1>Učilnica</h1>
    <p>Izberi predmet. Preberi ali poslušaj poglavje, reši vaje in zbiraj zvezdice.</p>
+   ${(() => { const d = zaPonoviti().slice(0, 6); return d.length ? `<div class="pon"><h2>Ponovi danes</h2><p>Ta poglavja je čas ponoviti, da si jih bolje zapomniš.</p><div class="pon-l">${d.map(x => `<div><b>${esc(x.c.t)}</b><small>${esc(x.p.naslov)} · nazadnje pred ${x.dni} ${x.dni === 1 ? 'dnem' : 'dnevi'}</small><span><a class="btn" href="#${x.p.id}/${x.c.id}/kartice">Kartice</a> <a class="btn btn2" href="#${x.p.id}/${x.c.id}/vaje">Vaje</a></span></div>`).join('')}</div></div>` : ''; })()}
    <div class="subs">${window.PREDMETI.filter(m => P[m.id]).map(m => {
      const p = P[m.id], s = load(p.id), max = p.poglavja.length * 3, got = p.poglavja.reduce((a, c) => a + (s[c.id] || 0), 0);
      return `<a class="sub" href="#${p.id}"><div class="pic" style="--c:${m.barva || '#dfeefa'}">${p.ikona || DEF_ICON}</div>
@@ -209,14 +313,18 @@ function chapter(p, c) {
   const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1];
   app.innerHTML = `
   <div class="chead"><div class="wrap"><a class="back" href="#${p.id}">← ${p.naslov}: vsa poglavja</a><h1>${c.t}</h1>
-  <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a><button class="btn2" id="say">Preberi na glas</button></div></div></div>
+  <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a><button class="btn2" id="say">Preberi na glas</button><a class="btn btn2" href="#${p.id}/${c.id}/kartice">Kartice</a></div></div></div>
   <div class="wrap"><article id="txt">${c.body}
   <div class="short"><div class="qtop"><h3>Na kratko</h3>${SAY('Na kratko. ' + c.sh.join(' '))}</div><ul>${c.sh.map(x => `<li>${x}</li>`).join('')}</ul></div></article>
-  <h2>Se spomniš?</h2><p>Najprej odgovori na glas. Potem klikni in preveri.</p>
-  ${c.re.map(r => `<details><summary><span>${r[0]}</span>${SAY(r[0])}</summary><p><span>${r[1]}</span>${SAY(r[1])}</p></details>`).join('')}
+  ${miselniVzorec(c)}
+  ${(() => { const pj = pojmiIz(p, c.body); return pj.length ? `<details class="slov"><summary><span>Slovarček poglavja (${pj.length} pojmov)</span></summary><dl>${pj.map(e => `<div><dt>${esc(e[1])}</dt><dd>${esc(e[2])}</dd>${SAY(e[1] + '. ' + e[2])}</div>`).join('')}</dl></details>` : ''; })()}
+  <h2>Se spomniš?</h2><p>${SR ? 'Klikni mikrofon in povej odgovor. Ali pa odgovori na glas in klikni, da preveriš.' : 'Najprej odgovori na glas. Potem klikni in preveri.'}</p>
+  ${c.re.map((r, i) => `<details><summary><span>${r[0]}</span>${SAY(r[0])}${SR ? `<button class="say mic" type="button" data-mic="${i}" aria-label="Povej odgovor" title="Povej odgovor">${MIC}</button>` : ''}</summary><p><span>${r[1]}</span>${SAY(r[1])}</p></details><div class="glas" id="glas-${i}" aria-live="polite"></div>`).join('')}
   <div class="row"><a class="btn" href="#${p.id}/${c.id}/vaje">Reši vaje</a>${nx ? `<a class="btn btn2" href="#${p.id}/${nx.id}">Naslednje poglavje</a>` : `<a class="btn btn2" href="#${p.id}/preizkus">Preizkus znanja</a>`}</div>
   <footer>Napredek se shrani samo v tem brskalniku.</footer></div>`;
   const sb = $('#say'); sb.addEventListener('click', () => speak($('#txt'), sb, 'Preberi na glas'));
+  oznaciPojme(p, app);
+  app.querySelectorAll('.mic').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); poslusajOdgovor(p, c, +b.dataset.mic, b); }, true));
   if (c.init) try { c.init($('#txt')); } catch (e) { console.error(e); }
 }
 
@@ -247,7 +355,7 @@ function quiz(p, key, title, qs, back) {
       if (Object.keys(ans).length === qs.length) {
         const g = qs.filter((q, k) => ans[k] === q.a).length, S = load(p.id);
         const nap = new Set(S._napake || []); qs.forEach((q, k) => ans[k] === q.a ? nap.delete(q.q) : nap.add(q.q)); S._napake = [...nap].slice(-200);
-        if (key === 'preizkus') S.preizkus = Math.max(S.preizkus || 0, g); else S[key] = Math.max(S[key] || 0, starsOf(g / qs.length));
+        if (key === 'preizkus') S.preizkus = Math.max(S.preizkus || 0, g); else { S[key] = Math.max(S[key] || 0, starsOf(g / qs.length)); zapisiPonovitev(S, key, g / qs.length >= .7); }
         save(p.id, S);
         R.log({ vrsta: key === 'preizkus' ? 'preizkus' : 'vaje', predmet: p.id, poglavje: key === 'preizkus' ? null : key, pravilni: g, vseh: qs.length,
           napacni: qs.map((q, k) => ans[k] === q.a ? null : { v: q.q, izbrala: q.o[ans[k]], pravilno: q.o[q.a] }).filter(Boolean) });
@@ -260,7 +368,7 @@ function quiz(p, key, title, qs, back) {
 }
 
 function route() {
-  stopSpeak();
+  stopSpeak(); zapriPojem();
   if (R.on && !R.user) { $('#player').hidden = true; return prijava(); }
   const h0 = decodeURIComponent(location.hash.slice(1));
   if (R.on && R.profil && R.profil.vloga === 'stars' && (h0 === '' || h0 === 'starsi')) { $('#player').hidden = true; return window.Starsi ? window.Starsi(app, P, esc) : hub(); }
@@ -275,6 +383,7 @@ function route() {
   } else {
     const c = p.poglavja.find(c => c.id === cid);
     if (!c) subject(p);
+    else if (extra === 'kartice') kartice(p, c);
     else if (extra === 'vaje') { const i = p.poglavja.indexOf(c), nx = p.poglavja[i + 1]; quiz(p, c.id, 'Vaje: ' + c.t, uredi(p, prep(p.vprasanja[c.id] || [])), { href: '#' + p.id + '/' + c.id, t: 'Nazaj na poglavje', next: nx && '#' + p.id + '/' + nx.id }); }
     else chapter(p, c);
   }
