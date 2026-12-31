@@ -1,0 +1,5 @@
+// Seznam predmetov v Učilnici. Vsak predmet ima svojo datoteko predmeti/<id>.js.
+// Nov predmet doda agent /nov-predmet (glej .claude/skills/nov-predmet/SKILL.md).
+window.PREDMETI = [
+  { id: 'zgodovina', naslov: 'Zgodovina', opis: 'Od zgodovinskih virov in prazgodovine do antične Grčije in Rima.', barva: '#f6e7b8' }
+];
