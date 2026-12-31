@@ -59,9 +59,26 @@ window.Starsi = async (app, P, esc) => {
 
     // zadnjih 14 dni
     const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); return day(d); }); // danes najprej
-    const perDay = Object.fromEntries(days.map(d => [d, { s: 0, v: 0, p: new Set() }]));
-    ev.forEach(e => { const k = day(e.created_at); if (!perDay[k]) return; perDay[k].p.add(pName(e.predmet)); if (e.vrsta === 'poslusanje') perDay[k].s += e.sekunde || 0; if (e.vrsta === 'vaje' || e.vrsta === 'preizkus') perDay[k].v++; });
-    const maxS = Math.max(60, ...days.map(d => perDay[d].s));
+    const perDay = Object.fromEntries(days.map(d => [d, {}]));
+    ev.forEach(e => {
+      const k = day(e.created_at); if (!perDay[k]) return;
+      const x = perDay[k][e.predmet] || (perDay[k][e.predmet] = { s: 0, v: 0 });
+      if (e.vrsta === 'poslusanje') x.s += e.sekunde || 0;
+      if (e.vrsta === 'vaje' || e.vrsta === 'preizkus' || e.vrsta === 'kartice') x.v++;
+    });
+    // dolžina traku: poslušanje v sekundah + 2 minuti za vsake vaje, kartice ali preizkus (najmanj 30 s, če je poglavje samo odprla)
+    const teza = x => (x.s + x.v * 120) || 30;
+    const dayW = d => Object.values(perDay[d]).reduce((a, x) => a + teza(x), 0);
+    const maxW = Math.max(600, ...days.map(dayW));
+    const BARVE = ['var(--accent)', 'var(--seg2)', 'var(--seg3)'];
+    const barva = pid => BARVE[Math.max(0, Object.keys(P).indexOf(pid)) % BARVE.length];
+    const vaj = n => n + ' ' + (n % 100 === 1 ? 'vaja' : n % 100 === 2 ? 'vaji' : n % 100 === 3 || n % 100 === 4 ? 'vaje' : 'vaj');
+    const opis = (pid, x) => `${pName(pid)}: ${[x.s >= 30 ? Math.max(1, min(x.s)) + ' min' : '', x.v ? vaj(x.v) : ''].filter(Boolean).join(' · ') || 'odprla'}`;
+    const trak = d => {
+      const W = dayW(d); if (!W) return '<span class="prazno">ni učenja</span>';
+      const seg = Object.entries(perDay[d]).map(([pid, x]) => `<span style="flex:${teza(x)} 1 0;background:${barva(pid)}" title="${esc(opis(pid, x))}">${esc(opis(pid, x))}</span>`).join('');
+      return `<div class="dt" style="width:${Math.max(50, W / maxW * 100)}%">${seg}</div>`;
+    };
 
     // po poglavjih
     const subj = Object.keys(P).map(pid => {
@@ -90,7 +107,7 @@ window.Starsi = async (app, P, esc) => {
      </div></div></div>
     <div class="wrap wide">
      <h2>Zadnjih 14 dni</h2>
-     <div class="days">${days.map(d => `<div class="day"><span class="dl">${esc(fmtD(d + 'T12:00'))}</span><div class="db"><span style="width:${perDay[d].s / maxS * 100}%"></span></div><span class="dv">${min(perDay[d].s)} min · ${perDay[d].v} vaj<small>${perDay[d].p.size ? esc([...perDay[d].p].join(', ')) : '—'}</small></span></div>`).join('')}</div>
+     <div class="days">${days.map(d => `<div class="day"><span class="dl">${esc(fmtD(d + 'T12:00'))}</span><div class="db">${trak(d)}</div></div>`).join('')}</div>
      ${subj.map(S => `<h2>${esc(pName(S.pid))}</h2>
       <table class="stack"><thead><tr><th>Poglavje</th><th>Odprto</th><th>Poslušano</th><th>Vaje (najboljše)</th><th>Zadnjič</th></tr></thead><tbody>
       ${S.rows.map(r => `<tr><td>${esc(r.t)}</td><td>${r.odprto}×</td><td>${min(r.s)} min</td><td>${r.best ? `${r.best.pravilni}/${r.best.vseh} (${r.n}× rešeno)` : '—'}</td><td>${r.zadnjic ? esc(fmtDT(r.zadnjic)) : '—'}</td></tr>`).join('')}
